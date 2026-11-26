@@ -1,0 +1,13 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "lib": ["ES2022"],
+        "types": [],
+        "strict": true,
+        "declaration": true,
+        "emitDeclarationOnly": true,
+        "rootDir": "../../src/api",
+        "outDir": "."
+    },
+    "files": ["../../src/api/types.ts"]
+}

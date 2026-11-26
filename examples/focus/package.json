@@ -1,0 +1,38 @@
+{
+    "name": "vscord-focus-example",
+    "displayName": "vscord focus example",
+    "description": "Shows a focus timer in your Discord presence through vscord",
+    "version": "0.0.1",
+    "private": true,
+    "license": "MIT",
+    "engines": {
+        "vscode": "^1.90.0"
+    },
+    "main": "./out/extension.js",
+    "activationEvents": [
+        "onStartupFinished"
+    ],
+    "contributes": {
+        "commands": [
+            {
+                "command": "focusExample.start",
+                "title": "Start a focus session",
+                "category": "Focus"
+            },
+            {
+                "command": "focusExample.stop",
+                "title": "Stop the focus session",
+                "category": "Focus"
+            }
+        ]
+    },
+    "scripts": {
+        "compile": "tsc -p ."
+    },
+    "devDependencies": {
+        "@types/node": "^22.0.0",
+        "@types/vscode": "1.90.0",
+        "typescript": "^5.9.0",
+        "vscord-api": "file:../../packages/api"
+    }
+}

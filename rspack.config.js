@@ -41,7 +41,8 @@ module.exports = (env = { configtypes: "gen" }) => {
                                 jsc: {
                                     parser: {
                                         syntax: "typescript"
-                                    }
+                                    },
+                                    target: "es2022"
                                 }
                             }
                         }

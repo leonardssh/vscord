@@ -7,14 +7,31 @@
             "type": "npm",
             "script": "watch",
             "problemMatcher": {
-                "owner": "typescript",
+                "owner": "rspack",
                 "fileLocation": ["relative", "${workspaceFolder}"],
-                "pattern": {
-                    "regexp": "^(ERROR|WARNING) in (.*):(\\d+):(\\d+)$",
-                    "severity": 1,
-                    "file": 2,
-                    "line": 3,
-                    "column": 4
+                "pattern": [
+                    {
+                        "regexp": "^(ERROR|WARNING) in (.+)$",
+                        "severity": 1,
+                        "file": 2
+                    },
+                    {
+                        "regexp": "^\\s+× .+$"
+                    },
+                    {
+                        "regexp": "^\\s+╰─▶\\s+× (.+)$",
+                        "message": 1
+                    },
+                    {
+                        "regexp": "^\\s+╭─\\[(\\d+):(\\d+)\\]$",
+                        "line": 1,
+                        "column": 2
+                    }
+                ],
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "^Generated .*configtypes",
+                    "endsPattern": "^Rspack compiled"
                 }
             },
             "isBackground": true,

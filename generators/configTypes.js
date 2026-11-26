@@ -11,7 +11,7 @@ const PACKAGE_JSON = path.join(ROOT, "package.json");
 const OUT_FILE = path.join(ROOT, "src", "@types", "configtypes.d.ts");
 const OUT_FILE_REL = path.relative(ROOT, OUT_FILE);
 
-/** @param {{ type?: string | string[], enum?: any[], items?: object, additionalProperties?: object, properties?: Record<string,object>, propertyNames?: object }} schema @param {number} [nesting] @returns {string} */
+/** @param {{ type?: string | string[], enum?: any[], items?: object, additionalProperties?: object, properties?: Record<string,object>, propertyNames?: object, required?: string[] }} schema @param {number} [nesting] @returns {string} */
 function schemaTypeToTs(schema, nesting = 1) {
     if (!schema) return "unknown";
     if (Array.isArray(schema.type)) {
@@ -25,7 +25,7 @@ function schemaTypeToTs(schema, nesting = 1) {
         case "string":  return "string";
         case "number":  return "number";
         case "array": {
-            const itemType = schema.items ? schemaTypeToTs(/** @type {any} */ (schema.items)) : "unknown";
+            const itemType = schema.items ? schemaTypeToTs(/** @type {any} */ (schema.items), nesting) : "unknown";
             return itemType.includes("|") ? `(${itemType})[]` : `${itemType}[]`;
         }
         case "object": {
@@ -36,11 +36,12 @@ function schemaTypeToTs(schema, nesting = 1) {
             const space = spaceZero + "    ";
             let obj = "{\n";
             if (schema.additionalProperties) {
-                obj += space + `[key: string]: ${schemaTypeToTs(/** @type {any} */ (schema.additionalProperties))};\n`;
+                obj += space + `[key: string]: ${schemaTypeToTs(/** @type {any} */ (schema.additionalProperties), nesting + 1)};\n`;
             }
             if (schema.properties) {
                 for (const prop in schema.properties) {
-                    obj += space + `${prop}: ${schemaTypeToTs(/** @type {any} */ (schema.properties[prop]), nesting + 1)};\n`;
+                    const optional = schema.required && !schema.required.includes(prop) ? "?" : "";
+                    obj += space + `${prop}${optional}: ${schemaTypeToTs(/** @type {any} */ (schema.properties[prop]), nesting + 1)};\n`;
                 }
             }
             obj += spaceZero + "}";
