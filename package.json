@@ -39,15 +39,16 @@
     "private": true,
     "icon": "assets/icon.png",
     "scripts": {
-        "vscode:prepublish": "npm run package",
+        "vscode:prepublish": "node --run package",
+        "gen:cfg": "node generators/configTypes.js",
         "compile": "rspack",
         "watch": "rspack --watch",
-        "package": "rspack --mode production --devtool hidden-source-map",
-        "pretest": "npm run compile"
+        "package": "rspack --mode production --devtool hidden-source-map --env configtypes=check",
+        "pretest": "node --run compile -- --env configtypes=check",
+        "check-types": "tsc -p ."
     },
     "dependencies": {
         "@xhayper/discord-rpc": "^1.5.1",
-        "discord-api-types": "^0.38.57",
         "filesize": "^11.0.29",
         "git-url-parse": "^16.1.0",
         "normalize-url": "^10.0.0"
@@ -56,76 +57,105 @@
         "@rspack/cli": "^2.3.0",
         "@rspack/core": "^2.3.0",
         "@types/node": "~22.15.35",
-        "@types/vscode": "1.52.0",
+        "@types/vscode": "1.90.0",
         "@vscode/vsce": "^4.1.0",
         "npm-run-all": "^4.1.5",
         "ovsx": "^1.3.0",
         "prettier": "^3.9.10",
         "typescript": "^7.0.2"
-
     },
     "contributes": {
         "commands": [
             {
                 "command": "vscord.enable",
-                "title": "Enable Discord Presence",
+                "title": "Enable Discord presence",
                 "category": "VSCord"
             },
             {
                 "command": "vscord.disable",
-                "title": "Disable Discord Presence",
+                "title": "Disable Discord presence",
                 "category": "VSCord"
             },
             {
                 "command": "vscord.workspace.enable",
-                "title": "Enable Discord Presence in the current workspace",
+                "title": "Enable Discord presence in this workspace",
                 "category": "VSCord"
             },
             {
                 "command": "vscord.workspace.disable",
-                "title": "Disable Discord Presence in the current workspace",
+                "title": "Disable Discord presence in this workspace",
                 "category": "VSCord"
             },
             {
                 "command": "vscord.disconnect",
-                "title": "Disconnect from Discord Gateway",
+                "title": "Disconnect from Discord",
                 "category": "VSCord"
             },
             {
                 "command": "vscord.reconnect",
-                "title": "Reconnect to Discord Gateway",
+                "title": "Reconnect to Discord",
                 "category": "VSCord"
             },
             {
                 "command": "vscord.enablePrivacyMode",
-                "title": "Enable Privacy Mode",
+                "title": "Enable privacy mode",
                 "category": "VSCord"
             },
             {
                 "command": "vscord.disablePrivacyMode",
-                "title": "Disable Privacy Mode",
+                "title": "Disable privacy mode",
                 "category": "VSCord"
             },
             {
                 "command": "vscord.startIdling",
-                "title": "Start Idle",
+                "title": "Start idling",
                 "category": "VSCord"
             },
             {
                 "command": "vscord.stopIdling",
-                "title": "Stop Idle",
+                "title": "Stop idling",
+                "category": "VSCord"
+            },
+            {
+                "command": "vscord.showModules",
+                "title": "Show modules",
+                "category": "VSCord"
+            },
+            {
+                "command": "vscord.migrateSettings",
+                "title": "Migrate v5 settings",
                 "category": "VSCord"
             }
         ],
+        "menus": {
+            "commandPalette": [
+                {
+                    "command": "vscord.enablePrivacyMode",
+                    "when": "vscord.module.privacy"
+                },
+                {
+                    "command": "vscord.disablePrivacyMode",
+                    "when": "vscord.module.privacy"
+                },
+                {
+                    "command": "vscord.startIdling",
+                    "when": "vscord.module.idle"
+                },
+                {
+                    "command": "vscord.stopIdling",
+                    "when": "vscord.module.idle"
+                }
+            ]
+        },
         "configuration": [
             {
                 "title": "VSCord",
                 "properties": {
                     "vscord.enable": {
                         "type": "boolean",
-                        "default": "true",
+                        "default": true,
                         "order": 1,
-                        "description": "Enable the extension"
+                        "description": "Connect to Discord and show the presence."
                     },
                     "vscord.app.name": {
                         "type": "string",
@@ -138,32 +168,1200 @@
                             "Custom"
                         ],
                         "default": "Code",
-                        "description": "Choose the name you want the application to use.\nChoosing \"Custom\" will make it so it use the \"rpc.id\" as application id",
+                        "markdownDescription": "Discord application to show the presence as. Pick `Custom` to use `#vscord.app.id#`.",
                         "order": 2
                     },
                     "vscord.app.id": {
                         "type": "string",
                         "default": "782685898163617802",
-                        "description": "Application id that will be used when `appName` is \"Custom\" or when `appName` is invalid",
+                        "markdownDescription": "ID of the Discord application to use when `#vscord.app.name#` is `Custom`.",
                         "order": 3
                     },
+                    "vscord.app.activityType": {
+                        "type": "string",
+                        "enum": [
+                            "playing",
+                            "listening",
+                            "watching",
+                            "competing"
+                        ],
+                        "default": "playing",
+                        "markdownDescription": "The word Discord puts before the app name, like **Playing** Visual Studio Code.",
+                        "order": 4
+                    },
+                    "vscord.app.statusDisplay": {
+                        "type": "string",
+                        "enum": [
+                            "name",
+                            "details",
+                            "state"
+                        ],
+                        "enumDescriptions": [
+                            "The app name, like Visual Studio Code.",
+                            "The first line of the presence.",
+                            "The second line of the presence."
+                        ],
+                        "default": "name",
+                        "description": "What your status in the member list shows after the activity type.",
+                        "order": 5
+                    },
+                    "vscord.connection.autoReconnect": {
+                        "type": "boolean",
+                        "default": true,
+                        "description": "Reconnect to Discord on its own when the connection drops or Discord isn't running yet."
+                    }
+                }
+            },
+            {
+                "title": "Whitelist",
+                "properties": {
+                    "vscord.whitelist.enabled": {
+                        "type": "boolean",
+                        "default": false,
+                        "markdownDescription": "Only show the presence for the Discord accounts in `#vscord.whitelist.users#`."
+                    },
+                    "vscord.whitelist.isBlacklist": {
+                        "type": "boolean",
+                        "default": false,
+                        "markdownDescription": "Show the presence for every account except the ones in `#vscord.whitelist.users#`."
+                    },
+                    "vscord.whitelist.users": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "string"
+                        },
+                        "default": [],
+                        "markdownDescription": "Discord user IDs."
+                    }
+                }
+            },
+            {
+                "title": "Timestamp",
+                "properties": {
+                    "vscord.timestamp.mode": {
+                        "type": "string",
+                        "enum": [
+                            "off",
+                            "session",
+                            "file",
+                            "today",
+                            "custom",
+                            "accumulated"
+                        ],
+                        "enumDescriptions": [
+                            "No timer.",
+                            "Time since vscord connected to Discord.",
+                            "Time since you switched to the current file.",
+                            "Time since midnight.",
+                            "Time since `#vscord.timestamp.custom#`.",
+                            "Total time across restarts. See `#vscord.timestamp.accumulatedScope#`."
+                        ],
+                        "default": "session",
+                        "markdownDescription": "What the elapsed time in the presence counts."
+                    },
+                    "vscord.timestamp.custom": {
+                        "type": "string",
+                        "default": "",
+                        "markdownDescription": "A date like `2026-01-01T09:00` or a time in milliseconds since 1970, for the `custom` mode."
+                    },
+                    "vscord.timestamp.offset": {
+                        "type": "number",
+                        "default": 0,
+                        "markdownDescription": "Seconds added to the elapsed time. Negative values subtract."
+                    },
+                    "vscord.timestamp.accumulatedScope": {
+                        "type": "string",
+                        "enum": [
+                            "workspace",
+                            "global"
+                        ],
+                        "enumDescriptions": [
+                            "One total per workspace.",
+                            "One total for everything."
+                        ],
+                        "default": "workspace",
+                        "markdownDescription": "What the `accumulated` mode adds up."
+                    },
+                    "vscord.timestamp.resetOnIdle": {
+                        "type": "boolean",
+                        "default": false,
+                        "markdownDescription": "Start the timer again when you come back from idle. Doesn't affect `today`, `custom` and `accumulated`."
+                    },
+                    "vscord.timestamp.resumeWithin": {
+                        "type": "number",
+                        "default": 60,
+                        "minimum": 0,
+                        "markdownDescription": "Keep the `session` timer when vscord reconnects or the window is reloaded or reopened within this many seconds. `0` starts over every time."
+                    }
+                }
+            },
+            {
+                "title": "Problems",
+                "properties": {
+                    "vscord.problems.enabled": {
+                        "type": "boolean",
+                        "default": true,
+                        "markdownDescription": "Count the problems in the workspace for `{problems}` and `{problems_count}`."
+                    },
+                    "vscord.problems.text": {
+                        "type": "string",
+                        "default": "- {problems_count} {problems_pluralize} found",
+                        "markdownDescription": "What `{problems}` shows when there is at least one problem."
+                    },
+                    "vscord.problems.severities": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "error",
+                                "warning",
+                                "info",
+                                "hint"
+                            ]
+                        },
+                        "default": [
+                            "error",
+                            "warning"
+                        ],
+                        "markdownDescription": "Which severities `{problems_count}` counts."
+                    }
+                }
+            },
+            {
+                "title": "Idle",
+                "properties": {
+                    "vscord.idle.check": {
+                        "type": "boolean",
+                        "default": true,
+                        "markdownDescription": "Show the `idle` activity after VS Code has been in the background for `#vscord.idle.timeout#` seconds."
+                    },
+                    "vscord.idle.timeout": {
+                        "type": "number",
+                        "default": 300,
+                        "minimum": 0,
+                        "markdownDescription": "Seconds in the background before you count as idle. `0` turns it off."
+                    }
+                }
+            },
+            {
+                "title": "Privacy",
+                "properties": {
+                    "vscord.privacy.enabled": {
+                        "type": "boolean",
+                        "default": false,
+                        "markdownDescription": "Hide the categories in `#vscord.privacy.hide#`. Hidden variables show placeholder text like `a file` instead."
+                    },
+                    "vscord.privacy.hide": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "string"
+                        },
+                        "default": [
+                            "workspace",
+                            "file",
+                            "git",
+                            "terminal"
+                        ],
+                        "markdownDescription": "Categories that privacy mode hides. The built-in ones are `workspace`, `file`, `git` and `terminal`, and modules from other extensions can add their own."
+                    }
+                }
+            },
+            {
+                "title": "Ignore",
+                "type": "object",
+                "properties": {
+                    "vscord.ignore.workspaces": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "string"
+                        },
+                        "default": [],
+                        "markdownDescription": "Regular expressions matched against the workspace name and the path of each workspace folder. A match shows the `ignored` activity."
+                    },
+                    "vscord.ignore.workspacesText": {
+                        "type": [
+                            "string",
+                            "object"
+                        ],
+                        "markdownDescription": "What `{ignored_text}` shows. Either a text, or an object with folder names as keys and `\"*\"` for every other folder."
+                    },
+                    "vscord.ignore.folders": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "string"
+                        },
+                        "default": [],
+                        "markdownDescription": "Regular expressions matched against the path of the current file, with `/` as the separator. A match shows the `ignored` activity."
+                    },
+                    "vscord.ignore.repositories": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "string"
+                        },
+                        "default": [],
+                        "description": "Regular expressions matched against the https URL of the repository. A match hides the git variables."
+                    },
+                    "vscord.ignore.organizations": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "string"
+                        },
+                        "default": [],
+                        "description": "Regular expressions matched against the organization or owner of the repository. A match hides the git variables."
+                    },
+                    "vscord.ignore.gitHosts": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "string"
+                        },
+                        "default": [],
+                        "markdownDescription": "Regular expressions matched against the git host, like `github.com`. A match hides the git variables."
+                    },
+                    "vscord.ignore.privateRepositories": {
+                        "type": "boolean",
+                        "default": false,
+                        "markdownDescription": "Hide git variables for repositories that aren't public. vscord asks the git host over https without signing in, like an anonymous `git clone`, at most once every 10 minutes per repository. A repository it can't reach counts as private."
+                    }
+                }
+            },
+            {
+                "title": "Activities",
+                "properties": {
+                    "vscord.activities.editing": {
+                        "type": "object",
+                        "scope": "language-overridable",
+                        "markdownDescription": "What to show while you edit a file. Every text can use variables like `{file_name}`.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Show this activity. When off, the next active one is shown instead."
+                            },
+                            "hidePresence": {
+                                "type": "boolean",
+                                "description": "Clear the presence while this activity is active."
+                            },
+                            "details": {
+                                "type": "string",
+                                "description": "First line."
+                            },
+                            "detailsUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the first line."
+                            },
+                            "state": {
+                                "type": "string",
+                                "description": "Second line."
+                            },
+                            "stateUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the second line."
+                            },
+                            "largeImageKey": {
+                                "type": "string",
+                                "description": "URL of the large image."
+                            },
+                            "largeImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the large image."
+                            },
+                            "smallImageKey": {
+                                "type": "string",
+                                "description": "URL of the small image."
+                            },
+                            "smallImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the small image."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "enabled": true,
+                            "hidePresence": false,
+                            "details": "In {workspace|no workspace} {problems}",
+                            "state": "Working on {file_name}{file_extension}:{current_line}:{current_column}",
+                            "largeImageKey": "{icons_url}/{lang}.png",
+                            "largeImageText": "Editing a {LANG} file",
+                            "smallImageKey": "{icons_url}/{app_id}.png",
+                            "smallImageText": "{app_name}"
+                        }
+                    },
+                    "vscord.editor.viewingMode": {
+                        "type": "string",
+                        "enum": [
+                            "never",
+                            "untilEdit",
+                            "readOnly"
+                        ],
+                        "enumDescriptions": [
+                            "Always show `editing`.",
+                            "Show `viewing` after opening or switching to a file, and `editing` once you type in it.",
+                            "Show `viewing` only for read-only files, like the old side of a diff."
+                        ],
+                        "default": "never",
+                        "markdownDescription": "When to show the `viewing` activity instead of `editing`."
+                    },
+                    "vscord.activities.viewing": {
+                        "type": "object",
+                        "scope": "language-overridable",
+                        "markdownDescription": "What to show while looking at a file without editing it. See `#vscord.editor.viewingMode#`.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Show this activity. When off, the next active one is shown instead."
+                            },
+                            "hidePresence": {
+                                "type": "boolean",
+                                "description": "Clear the presence while this activity is active."
+                            },
+                            "details": {
+                                "type": "string",
+                                "description": "First line."
+                            },
+                            "detailsUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the first line."
+                            },
+                            "state": {
+                                "type": "string",
+                                "description": "Second line."
+                            },
+                            "stateUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the second line."
+                            },
+                            "largeImageKey": {
+                                "type": "string",
+                                "description": "URL of the large image."
+                            },
+                            "largeImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the large image."
+                            },
+                            "smallImageKey": {
+                                "type": "string",
+                                "description": "URL of the small image."
+                            },
+                            "smallImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the small image."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "enabled": true,
+                            "hidePresence": false,
+                            "details": "In {workspace|no workspace} {problems}",
+                            "state": "Viewing {file_name}{file_extension}",
+                            "largeImageKey": "{icons_url}/{lang}.png",
+                            "largeImageText": "Viewing a {LANG} file",
+                            "smallImageKey": "{icons_url}/{app_id}.png",
+                            "smallImageText": "{app_name}"
+                        }
+                    },
+                    "vscord.activities.preview": {
+                        "type": "object",
+                        "scope": "language-overridable",
+                        "markdownDescription": "What to show while looking at an image, a PDF, the Markdown preview or another tab that isn't a text editor.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Show this activity. When off, the next active one is shown instead."
+                            },
+                            "hidePresence": {
+                                "type": "boolean",
+                                "description": "Clear the presence while this activity is active."
+                            },
+                            "details": {
+                                "type": "string",
+                                "description": "First line."
+                            },
+                            "detailsUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the first line."
+                            },
+                            "state": {
+                                "type": "string",
+                                "description": "Second line."
+                            },
+                            "stateUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the second line."
+                            },
+                            "largeImageKey": {
+                                "type": "string",
+                                "description": "URL of the large image."
+                            },
+                            "largeImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the large image."
+                            },
+                            "smallImageKey": {
+                                "type": "string",
+                                "description": "URL of the small image."
+                            },
+                            "smallImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the small image."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "enabled": true,
+                            "hidePresence": false,
+                            "details": "In {workspace|no workspace} {problems}",
+                            "state": "Viewing {preview_name}",
+                            "largeImageKey": "{icons_url}/{lang}.png",
+                            "largeImageText": "Looking at a preview",
+                            "smallImageKey": "{icons_url}/{app_id}.png",
+                            "smallImageText": "{app_name}"
+                        }
+                    },
+                    "vscord.activities.notInFile": {
+                        "type": "object",
+                        "scope": "language-overridable",
+                        "markdownDescription": "What to show while no file is open.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Show this activity. When off, the next active one is shown instead."
+                            },
+                            "hidePresence": {
+                                "type": "boolean",
+                                "description": "Clear the presence while this activity is active."
+                            },
+                            "details": {
+                                "type": "string",
+                                "description": "First line."
+                            },
+                            "detailsUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the first line."
+                            },
+                            "state": {
+                                "type": "string",
+                                "description": "Second line."
+                            },
+                            "stateUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the second line."
+                            },
+                            "largeImageKey": {
+                                "type": "string",
+                                "description": "URL of the large image."
+                            },
+                            "largeImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the large image."
+                            },
+                            "smallImageKey": {
+                                "type": "string",
+                                "description": "URL of the small image."
+                            },
+                            "smallImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the small image."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "enabled": true,
+                            "hidePresence": false,
+                            "details": "In {workspace|no workspace}",
+                            "state": "Not in a file",
+                            "largeImageKey": "{icons_url}/{app_id}.png",
+                            "largeImageText": "{app_name}",
+                            "smallImageKey": "",
+                            "smallImageText": ""
+                        }
+                    },
+                    "vscord.activities.debugging": {
+                        "type": "object",
+                        "scope": "language-overridable",
+                        "markdownDescription": "What to show while a debug session is running.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Show this activity. When off, the next active one is shown instead."
+                            },
+                            "hidePresence": {
+                                "type": "boolean",
+                                "description": "Clear the presence while this activity is active."
+                            },
+                            "details": {
+                                "type": "string",
+                                "description": "First line."
+                            },
+                            "detailsUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the first line."
+                            },
+                            "state": {
+                                "type": "string",
+                                "description": "Second line."
+                            },
+                            "stateUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the second line."
+                            },
+                            "largeImageKey": {
+                                "type": "string",
+                                "description": "URL of the large image."
+                            },
+                            "largeImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the large image."
+                            },
+                            "smallImageKey": {
+                                "type": "string",
+                                "description": "URL of the small image."
+                            },
+                            "smallImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the small image."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "enabled": true,
+                            "hidePresence": false,
+                            "details": "Debugging {file_name}{file_extension}",
+                            "state": "Debugging: {workspace|no workspace}",
+                            "largeImageKey": "{icons_url}/debugging.png",
+                            "largeImageText": "Debugging a {LANG} file",
+                            "smallImageKey": "{icons_url}/debugging.png",
+                            "smallImageText": "{app_name}"
+                        }
+                    },
+                    "vscord.activities.debugConsole": {
+                        "type": "object",
+                        "scope": "language-overridable",
+                        "markdownDescription": "What to show after you run something in the debug console. Ends when you go back to a file or the terminal.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Show this activity. When off, the next active one is shown instead."
+                            },
+                            "hidePresence": {
+                                "type": "boolean",
+                                "description": "Clear the presence while this activity is active."
+                            },
+                            "details": {
+                                "type": "string",
+                                "description": "First line."
+                            },
+                            "detailsUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the first line."
+                            },
+                            "state": {
+                                "type": "string",
+                                "description": "Second line."
+                            },
+                            "stateUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the second line."
+                            },
+                            "largeImageKey": {
+                                "type": "string",
+                                "description": "URL of the large image."
+                            },
+                            "largeImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the large image."
+                            },
+                            "smallImageKey": {
+                                "type": "string",
+                                "description": "URL of the small image."
+                            },
+                            "smallImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the small image."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "enabled": true,
+                            "hidePresence": false,
+                            "details": "Debugging {debug_session|a program}",
+                            "state": "Using the debug console",
+                            "largeImageKey": "{icons_url}/debugging.png",
+                            "largeImageText": "Using the debug console",
+                            "smallImageKey": "{icons_url}/{app_id}.png",
+                            "smallImageText": "{app_name}"
+                        }
+                    },
+                    "vscord.activities.notebook": {
+                        "type": "object",
+                        "scope": "language-overridable",
+                        "markdownDescription": "What to show while working in a notebook.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Show this activity. When off, the next active one is shown instead."
+                            },
+                            "hidePresence": {
+                                "type": "boolean",
+                                "description": "Clear the presence while this activity is active."
+                            },
+                            "details": {
+                                "type": "string",
+                                "description": "First line."
+                            },
+                            "detailsUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the first line."
+                            },
+                            "state": {
+                                "type": "string",
+                                "description": "Second line."
+                            },
+                            "stateUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the second line."
+                            },
+                            "largeImageKey": {
+                                "type": "string",
+                                "description": "URL of the large image."
+                            },
+                            "largeImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the large image."
+                            },
+                            "smallImageKey": {
+                                "type": "string",
+                                "description": "URL of the small image."
+                            },
+                            "smallImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the small image."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "enabled": true,
+                            "hidePresence": false,
+                            "details": "In {workspace|no workspace} {problems}",
+                            "state": "Working on {file_name}{file_extension}, cell {notebook_cell_index} of {notebook_cell_count}",
+                            "largeImageKey": "{icons_url}/{lang}.png",
+                            "largeImageText": "Editing a {notebook_cell_language|code} cell",
+                            "smallImageKey": "{icons_url}/{app_id}.png",
+                            "smallImageText": "{app_name}"
+                        }
+                    },
+                    "vscord.activities.terminal": {
+                        "type": "object",
+                        "scope": "language-overridable",
+                        "markdownDescription": "What to show while using the terminal.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Show this activity. When off, the next active one is shown instead."
+                            },
+                            "hidePresence": {
+                                "type": "boolean",
+                                "description": "Clear the presence while this activity is active."
+                            },
+                            "details": {
+                                "type": "string",
+                                "description": "First line."
+                            },
+                            "detailsUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the first line."
+                            },
+                            "state": {
+                                "type": "string",
+                                "description": "Second line."
+                            },
+                            "stateUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the second line."
+                            },
+                            "largeImageKey": {
+                                "type": "string",
+                                "description": "URL of the large image."
+                            },
+                            "largeImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the large image."
+                            },
+                            "smallImageKey": {
+                                "type": "string",
+                                "description": "URL of the small image."
+                            },
+                            "smallImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the small image."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "enabled": true,
+                            "hidePresence": false,
+                            "details": "In {workspace|no workspace}",
+                            "state": "Running {terminal_command|commands} in the terminal",
+                            "largeImageKey": "{icons_url}/shell.png",
+                            "largeImageText": "Using the terminal",
+                            "smallImageKey": "{icons_url}/{app_id}.png",
+                            "smallImageText": "{app_name}"
+                        }
+                    },
+                    "vscord.activities.output": {
+                        "type": "object",
+                        "scope": "language-overridable",
+                        "markdownDescription": "What to show while the Output panel is focused.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Show this activity. When off, the next active one is shown instead."
+                            },
+                            "hidePresence": {
+                                "type": "boolean",
+                                "description": "Clear the presence while this activity is active."
+                            },
+                            "details": {
+                                "type": "string",
+                                "description": "First line."
+                            },
+                            "detailsUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the first line."
+                            },
+                            "state": {
+                                "type": "string",
+                                "description": "Second line."
+                            },
+                            "stateUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the second line."
+                            },
+                            "largeImageKey": {
+                                "type": "string",
+                                "description": "URL of the large image."
+                            },
+                            "largeImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the large image."
+                            },
+                            "smallImageKey": {
+                                "type": "string",
+                                "description": "URL of the small image."
+                            },
+                            "smallImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the small image."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "enabled": true,
+                            "hidePresence": false,
+                            "details": "In {workspace|no workspace}",
+                            "state": "Reading the output",
+                            "largeImageKey": "{icons_url}/log.png",
+                            "largeImageText": "Reading the output",
+                            "smallImageKey": "{icons_url}/{app_id}.png",
+                            "smallImageText": "{app_name}"
+                        }
+                    },
+                    "vscord.activities.settings": {
+                        "type": "object",
+                        "scope": "language-overridable",
+                        "markdownDescription": "What to show while the Settings or Keyboard Shortcuts editor is open, or a `settings.json` or `keybindings.json` file. The editors are found by their tab name, so this only works with VS Code in English.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Show this activity. When off, the next active one is shown instead."
+                            },
+                            "hidePresence": {
+                                "type": "boolean",
+                                "description": "Clear the presence while this activity is active."
+                            },
+                            "details": {
+                                "type": "string",
+                                "description": "First line."
+                            },
+                            "detailsUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the first line."
+                            },
+                            "state": {
+                                "type": "string",
+                                "description": "Second line."
+                            },
+                            "stateUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the second line."
+                            },
+                            "largeImageKey": {
+                                "type": "string",
+                                "description": "URL of the large image."
+                            },
+                            "largeImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the large image."
+                            },
+                            "smallImageKey": {
+                                "type": "string",
+                                "description": "URL of the small image."
+                            },
+                            "smallImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the small image."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "enabled": true,
+                            "hidePresence": false,
+                            "details": "In {workspace|no workspace}",
+                            "state": "Changing settings",
+                            "largeImageKey": "{icons_url}/{app_id}.png",
+                            "largeImageText": "Changing settings",
+                            "smallImageKey": "",
+                            "smallImageText": ""
+                        }
+                    },
+                    "vscord.activities.idle": {
+                        "type": "object",
+                        "scope": "language-overridable",
+                        "markdownDescription": "What to show while idle. See `#vscord.idle.check#`.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Show this activity. When off, the next active one is shown instead."
+                            },
+                            "hidePresence": {
+                                "type": "boolean",
+                                "description": "Clear the presence while this activity is active."
+                            },
+                            "details": {
+                                "type": "string",
+                                "description": "First line."
+                            },
+                            "detailsUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the first line."
+                            },
+                            "state": {
+                                "type": "string",
+                                "description": "Second line."
+                            },
+                            "stateUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the second line."
+                            },
+                            "largeImageKey": {
+                                "type": "string",
+                                "description": "URL of the large image."
+                            },
+                            "largeImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the large image."
+                            },
+                            "smallImageKey": {
+                                "type": "string",
+                                "description": "URL of the small image."
+                            },
+                            "smallImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the small image."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "enabled": true,
+                            "hidePresence": false,
+                            "details": "Idling",
+                            "state": "",
+                            "largeImageKey": "{icons_url}/idle-{app_id}.png",
+                            "largeImageText": "Idling",
+                            "smallImageKey": "{icons_url}/idle.png",
+                            "smallImageText": "zZz"
+                        }
+                    },
+                    "vscord.activities.ignored": {
+                        "type": "object",
+                        "scope": "language-overridable",
+                        "markdownDescription": "What to show while the workspace or file is ignored by `#vscord.ignore.workspaces#` or `#vscord.ignore.folders#`.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Show this activity. When off, the next active one is shown instead."
+                            },
+                            "hidePresence": {
+                                "type": "boolean",
+                                "description": "Clear the presence while this activity is active."
+                            },
+                            "details": {
+                                "type": "string",
+                                "description": "First line."
+                            },
+                            "detailsUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the first line."
+                            },
+                            "state": {
+                                "type": "string",
+                                "description": "Second line."
+                            },
+                            "stateUrl": {
+                                "type": "string",
+                                "description": "Link that opens when someone clicks the second line."
+                            },
+                            "largeImageKey": {
+                                "type": "string",
+                                "description": "URL of the large image."
+                            },
+                            "largeImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the large image."
+                            },
+                            "smallImageKey": {
+                                "type": "string",
+                                "description": "URL of the small image."
+                            },
+                            "smallImageText": {
+                                "type": "string",
+                                "description": "Tooltip of the small image."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "enabled": true,
+                            "hidePresence": false,
+                            "details": "{ignored_text|No workspace ignore text provided.}",
+                            "state": "",
+                            "largeImageKey": "{icons_url}/{lang}.png",
+                            "largeImageText": "Editing a {LANG} file",
+                            "smallImageKey": "{icons_url}/{app_id}.png",
+                            "smallImageText": "{app_name}"
+                        }
+                    },
+                    "vscord.customActivities": {
+                        "type": "object",
+                        "scope": "language-overridable",
+                        "markdownDescription": "Templates for activities that other extensions add, by activity ID. Each one takes the same fields as `#vscord.activities.editing#`, plus `buttons`.",
+                        "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                                "enabled": {
+                                    "type": "boolean",
+                                    "description": "Show this activity. When off, the next active one is shown instead."
+                                },
+                                "hidePresence": {
+                                    "type": "boolean",
+                                    "description": "Clear the presence while this activity is active."
+                                },
+                                "details": {
+                                    "type": "string",
+                                    "description": "First line."
+                                },
+                                "detailsUrl": {
+                                    "type": "string",
+                                    "description": "Link that opens when someone clicks the first line."
+                                },
+                                "state": {
+                                    "type": "string",
+                                    "description": "Second line."
+                                },
+                                "stateUrl": {
+                                    "type": "string",
+                                    "description": "Link that opens when someone clicks the second line."
+                                },
+                                "largeImageKey": {
+                                    "type": "string",
+                                    "description": "URL of the large image."
+                                },
+                                "largeImageText": {
+                                    "type": "string",
+                                    "description": "Tooltip of the large image."
+                                },
+                                "smallImageKey": {
+                                    "type": "string",
+                                    "description": "URL of the small image."
+                                },
+                                "smallImageText": {
+                                    "type": "string",
+                                    "description": "Tooltip of the small image."
+                                },
+                                "buttons": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "label": {
+                                                "type": "string",
+                                                "description": "Text on the button. Can use variables."
+                                            },
+                                            "url": {
+                                                "type": "string",
+                                                "description": "Where the button goes. Can use variables."
+                                            }
+                                        },
+                                        "required": [
+                                            "label",
+                                            "url"
+                                        ],
+                                        "additionalProperties": false
+                                    },
+                                    "markdownDescription": "Buttons for this activity, shown before the ones in `#vscord.buttons#`. Set it to `[]` to remove the buttons the extension added."
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "default": {}
+                    }
+                }
+            },
+            {
+                "title": "Image",
+                "type": "object",
+                "properties": {
+                    "vscord.images.baseUrl": {
+                        "type": "string",
+                        "default": "https://raw.githubusercontent.com/LeonardSSH/vscord/main/assets/icons",
+                        "markdownDescription": "Where the icons are hosted. Templates use it as `{icons_url}`."
+                    },
+                    "vscord.images.icons": {
+                        "type": "object",
+                        "default": {},
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "markdownDescription": "Your own icons by name, like `{ \"roc\": \"https://raw.githubusercontent.com/<user>/<repo>/main/roc.png\" }`. An image that would use `{icons_url}/roc.png` uses your URL instead, and every other icon still comes from `#vscord.images.baseUrl#`."
+                    }
+                }
+            },
+            {
+                "title": "Buttons",
+                "properties": {
+                    "vscord.buttons": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "default": {
+                            "View Repository": "{git_url}"
+                        },
+                        "markdownDescription": "Buttons under the presence, as label and URL. Both can use variables. vscord skips buttons whose label is empty or whose URL isn't an http or https URL, and shows the first two left. Discord cuts labels at 32 characters. Set a URL to empty to hide a button, like the default `View Repository`."
+                    },
+                    "vscord.idleButtons": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "default": {
+                            "View Repository": "{git_url}"
+                        },
+                        "markdownDescription": "Buttons under the presence while idle. Works like `#vscord.buttons#`."
+                    }
+                }
+            },
+            {
+                "title": "Misc",
+                "type": "object",
+                "properties": {
+                    "vscord.file.size.round": {
+                        "type": "number",
+                        "default": 2,
+                        "markdownDescription": "Decimal places in `{file_size}`."
+                    },
+                    "vscord.file.size.spacer": {
+                        "type": "string",
+                        "default": " ",
+                        "markdownDescription": "Text between the number and the unit in `{file_size}`."
+                    },
+                    "vscord.behaviour.additionalFileMapping": {
+                        "type": "object",
+                        "default": {},
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "markdownDescription": "Extra language icons by file name. The key is the end of the file name, or a regular expression like `/^Dockerfile\\..+/`, and the value is the icon name."
+                    },
+                    "vscord.behaviour.suppressNotifications": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Don't show any notifications."
+                    },
+                    "vscord.behaviour.suppressRpcCouldNotConnect": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Don't show a notification when Discord isn't running."
+                    },
+                    "vscord.behaviour.statusBarAlignment": {
+                        "type": "string",
+                        "enum": [
+                            "Right",
+                            "Left"
+                        ],
+                        "default": "Left",
+                        "description": "Which side of the status bar the vscord item goes on."
+                    },
+                    "vscord.file.size.humanReadable": {
+                        "type": "boolean",
+                        "default": true,
+                        "markdownDescription": "Show `{file_size}` like `1.2 MB` instead of in bytes."
+                    },
+                    "vscord.file.size.standard": {
+                        "type": "string",
+                        "enum": [
+                            "iec",
+                            "jedec"
+                        ],
+                        "default": "iec",
+                        "markdownDescription": "The units `{file_size}` uses, `iec` for KiB and MiB or `jedec` for KB and MB."
+                    }
+                }
+            },
+            {
+                "title": "Advanced",
+                "type": "object",
+                "properties": {
+                    "vscord.behaviour.debug": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Log everything sent to and from Discord in the output."
+                    },
+                    "vscord.modules.disabled": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "default": [],
+                        "markdownDescription": "IDs of modules to turn off, like `git` or `idle`."
+                    }
+                }
+            },
+            {
+                "title": "Old v5 settings (removed in 7.0)",
+                "properties": {
                     "vscord.app.privacyMode.enable": {
                         "type": "boolean",
                         "default": false,
                         "description": "Should we hide the github repository, the file name and the workspace name?",
-                        "order": 4
+                        "markdownDeprecationMessage": "Moved to `#vscord.privacy.enabled#`. Removed in 7.0."
                     },
                     "vscord.app.whitelistEnabled": {
                         "type": "boolean",
                         "default": false,
                         "description": "Is the whitelist enabled?",
-                        "order": 5
+                        "markdownDeprecationMessage": "Moved to `#vscord.whitelist.enabled#`. Removed in 7.0."
                     },
                     "vscord.app.whitelistIsBlacklist": {
                         "type": "boolean",
                         "default": false,
                         "description": "Switches the whitelist to a blacklist.",
-                        "order": 6
+                        "markdownDeprecationMessage": "Moved to `#vscord.whitelist.isBlacklist#`. Removed in 7.0."
                     },
                     "vscord.app.whitelist": {
                         "type": "array",
@@ -173,33 +1371,31 @@
                             "type": "string"
                         },
                         "description": "List of discord user ids that will be able to use the extension.",
-                        "order": 7
-                    }
-                }
-            },
-            {
-                "title": "Status",
-                "type": "object",
-                "properties": {
+                        "markdownDeprecationMessage": "Moved to `#vscord.whitelist.users#`. Removed in 7.0."
+                    },
                     "vscord.status.showElapsedTime": {
                         "type": "boolean",
                         "default": true,
-                        "description": "Should elapsed time be shown?"
+                        "description": "Should elapsed time be shown?",
+                        "markdownDeprecationMessage": "Moved to `#vscord.timestamp.mode#`. Removed in 7.0."
                     },
                     "vscord.status.resetElapsedTimePerFile": {
                         "type": "boolean",
                         "default": false,
-                        "description": "Should we reset the elapsed time after switching file?"
+                        "description": "Should we reset the elapsed time after switching file?",
+                        "markdownDeprecationMessage": "Moved to `#vscord.timestamp.mode#`. Removed in 7.0."
                     },
                     "vscord.status.problems.enabled": {
                         "type": "boolean",
                         "default": true,
-                        "description": "Should we count the problems?"
+                        "description": "Should we count the problems?",
+                        "markdownDeprecationMessage": "Moved to `#vscord.problems.enabled#`. Removed in 7.0."
                     },
                     "vscord.status.problems.text": {
                         "type": "string",
                         "default": "- {problems_count} {problems_pluralize} found",
-                        "description": "This text will be shown when there is a problem."
+                        "description": "This text will be shown when there is a problem.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.problems.text#`. Removed in 7.0."
                     },
                     "vscord.status.problems.countedSeverities": {
                         "type": "array",
@@ -217,295 +1413,261 @@
                             "error",
                             "warning"
                         ],
-                        "description": "List of problem level to count for `problems_count`."
+                        "description": "List of problem level to count for `problems_count`.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.problems.severities#`. Removed in 7.0."
                     },
                     "vscord.status.idle.check": {
                         "type": "boolean",
                         "default": true,
                         "description": "Should we check when you are idling?",
-                        "order": 1
+                        "markdownDeprecationMessage": "Moved to `#vscord.idle.check#`. Removed in 7.0."
                     },
                     "vscord.status.idle.enabled": {
                         "type": "boolean",
                         "default": true,
                         "description": "Should we enable the idle status? \nIf disabled, the extension will only show a plain card with VS Code logo when idling.",
-                        "order": 2
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.idle#`. Removed in 7.0."
                     },
                     "vscord.status.idle.disconnectOnIdle": {
                         "type": "boolean",
                         "default": false,
                         "description": "Should going idle disconnect you from Discord gateway? \nIf enabled, VS Code activity card will disappear from Discord at all when idling.",
-                        "order": 3
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.idle#`. Removed in 7.0."
                     },
                     "vscord.status.idle.resetElapsedTime": {
                         "type": "boolean",
                         "default": false,
                         "description": "Should going idle reset the elapsed time on the last active file? Only applies if \"Disconnect on Idle\" is enabled.",
-                        "order": 4
+                        "markdownDeprecationMessage": "Moved to `#vscord.timestamp.resetOnIdle#`. Removed in 7.0."
                     },
                     "vscord.status.idle.timeout": {
                         "type": "number",
                         "default": 300,
                         "description": "Time in seconds before the user is considered idle.",
-                        "order": 5
-                    }
-                }
-            },
-            {
-                "title": "Ignore",
-                "type": "object",
-                "properties": {
-                    "vscord.ignore.workspaces": {
-                        "type": "array",
-                        "uniqueItems": true,
-                        "items": {
-                            "type": "string"
-                        },
-                        "default": [],
-                        "description": "A list of workspace (name / path) to ignore."
+                        "markdownDeprecationMessage": "Moved to `#vscord.idle.timeout#`. Removed in 7.0."
                     },
-                    "vscord.ignore.workspacesText": {
-                        "type": [
-                            "string",
-                            "object"
-                        ],
-                        "description": "The text / object to show in the status when current workspace is ignored, when using the object, key is workspace name and value is the text."
-                    },
-                    "vscord.ignore.repositories": {
-                        "type": "array",
-                        "uniqueItems": true,
-                        "items": {
-                            "type": "string"
-                        },
-                        "default": [],
-                        "description": "A list of repository name to ignore."
-                    },
-                    "vscord.ignore.organizations": {
-                        "type": "array",
-                        "uniqueItems": true,
-                        "items": {
-                            "type": "string"
-                        },
-                        "default": [],
-                        "description": "A list of git organizations to ignore."
-                    },
-                    "vscord.ignore.gitHosts": {
-                        "type": "array",
-                        "uniqueItems": true,
-                        "items": {
-                            "type": "string"
-                        },
-                        "default": [],
-                        "description": "A list of git host to ignore."
-                    }
-                }
-            },
-            {
-                "title": "Details",
-                "type": "object",
-                "properties": {
                     "vscord.status.details.enabled": {
                         "type": "boolean",
                         "default": true,
-                        "description": "Should details be shown?"
+                        "description": "Should details be shown?",
+                        "markdownDeprecationMessage": "Set `details` to an empty string in each `vscord.activities` setting instead. Removed in 7.0."
                     },
                     "vscord.status.details.idle.enabled": {
                         "type": "boolean",
                         "default": true,
-                        "description": "Should details be shown when idling?"
+                        "description": "Should details be shown when idling?",
+                        "markdownDeprecationMessage": "Set `details` to an empty string in `#vscord.activities.idle#` instead. Removed in 7.0."
                     },
                     "vscord.status.details.text.idle": {
                         "type": "string",
                         "default": "Idling",
-                        "description": "The text to show when idling."
+                        "description": "The text to show when idling.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.idle#`. Removed in 7.0."
                     },
                     "vscord.status.details.text.editing": {
                         "type": "string",
                         "default": "In {workspace} {problems}",
-                        "description": "The text to show when editing a file."
+                        "description": "The text to show when editing a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.editing#`. Removed in 7.0."
                     },
                     "vscord.status.details.text.debugging": {
                         "type": "string",
                         "default": "Debugging {file_name}{file_extension}",
-                        "description": "The text to show when debugging."
+                        "description": "The text to show when debugging.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.debugging#`. Removed in 7.0."
                     },
                     "vscord.status.details.text.viewing": {
                         "type": "string",
                         "default": "In {workspace} {problems}",
-                        "description": "The text to show when viewing a file."
+                        "description": "The text to show when viewing a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.viewing#`. Removed in 7.0."
                     },
                     "vscord.status.details.text.notInFile": {
                         "type": "string",
                         "default": "Not in a file!",
-                        "description": "The text to show when you are not in a file."
+                        "description": "The text to show when you are not in a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.notInFile#`. Removed in 7.0."
                     },
                     "vscord.status.details.text.noWorkSpaceText": {
                         "type": "string",
                         "default": "no workspace",
-                        "description": "The text to show when you are not in a workspace and there is no workspace text."
-                    }
-                }
-            },
-            {
-                "title": "State",
-                "type": "object",
-                "properties": {
+                        "description": "The text to show when you are not in a workspace and there is no workspace text.",
+                        "markdownDeprecationMessage": "Use `{workspace|fallback}` in the `#vscord.activities.editing#` templates instead. Removed in 7.0."
+                    },
                     "vscord.status.state.enabled": {
                         "type": "boolean",
                         "default": true,
-                        "description": "Should state be shown?"
+                        "description": "Should state be shown?",
+                        "markdownDeprecationMessage": "Set `state` to an empty string in each `vscord.activities` setting instead. Removed in 7.0."
                     },
                     "vscord.status.state.debugging.enabled": {
                         "type": "boolean",
                         "default": true,
-                        "description": "Should state be shown when debugging? If disabled, it will be shown when editing/viewing a file."
+                        "description": "Should state be shown when debugging? If disabled, it will be shown when editing/viewing a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.debugging#`. Removed in 7.0."
                     },
                     "vscord.status.state.idle.enabled": {
                         "type": "boolean",
                         "default": true,
-                        "description": "Should state be shown when idling?"
+                        "description": "Should state be shown when idling?",
+                        "markdownDeprecationMessage": "Set `state` to an empty string in `#vscord.activities.idle#` instead. Removed in 7.0."
                     },
                     "vscord.status.state.text.idle": {
                         "type": "string",
                         "default": "",
-                        "description": "The text to show when idling."
+                        "description": "The text to show when idling.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.idle#`. Removed in 7.0."
                     },
                     "vscord.status.state.text.editing": {
                         "type": "string",
                         "default": "Working on {file_name}{file_extension}:{current_line}:{current_column}",
-                        "description": "The text to show when editing a file."
+                        "description": "The text to show when editing a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.editing#`. Removed in 7.0."
                     },
                     "vscord.status.state.text.debugging": {
                         "type": "string",
                         "default": "Debugging: {workspace}",
-                        "description": "The text to show when debugging."
+                        "description": "The text to show when debugging.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.debugging#`. Removed in 7.0."
                     },
                     "vscord.status.state.text.viewing": {
                         "type": "string",
                         "default": "Viewing {file_name}{file_extension}",
-                        "description": "The text to show when viewing a file."
+                        "description": "The text to show when viewing a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.viewing#`. Removed in 7.0."
                     },
                     "vscord.status.state.text.notInFile": {
                         "type": "string",
                         "default": "",
-                        "description": "The text to show when you are not in a file."
+                        "description": "The text to show when you are not in a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.notInFile#`. Removed in 7.0."
                     },
                     "vscord.status.state.text.noWorkspaceFound": {
                         "type": "string",
                         "default": "No workspace.",
-                        "description": "The text to show when no workspace is found."
-                    }
-                }
-            },
-            {
-                "title": "Image",
-                "type": "object",
-                "properties": {
+                        "description": "The text to show when no workspace is found.",
+                        "markdownDeprecationMessage": "Use `{workspace|fallback}` in the `#vscord.activities.editing#` templates instead. Removed in 7.0."
+                    },
                     "vscord.status.image.large.idle.key": {
                         "type": "string",
                         "default": "https://raw.githubusercontent.com/LeonardSSH/vscord/main/assets/icons/idle-{app_id}.png",
-                        "description": "The image url to use when idling"
+                        "description": "The image url to use when idling",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.idle#`. Removed in 7.0."
                     },
                     "vscord.status.image.large.idle.text": {
                         "type": "string",
                         "default": "Idling",
-                        "description": "The large text to show when idling."
+                        "description": "The large text to show when idling.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.idle#`. Removed in 7.0."
                     },
                     "vscord.status.image.large.viewing.key": {
                         "type": "string",
                         "default": "https://raw.githubusercontent.com/LeonardSSH/vscord/main/assets/icons/{lang}.png",
-                        "description": "The image url to use when viewing a file."
+                        "description": "The image url to use when viewing a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.viewing#`. Removed in 7.0."
                     },
                     "vscord.status.image.large.viewing.text": {
                         "type": "string",
                         "default": "Viewing a {LANG} file",
-                        "description": "The large text to show when viewing a file."
+                        "description": "The large text to show when viewing a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.viewing#`. Removed in 7.0."
                     },
                     "vscord.status.image.large.editing.key": {
                         "type": "string",
                         "default": "https://raw.githubusercontent.com/LeonardSSH/vscord/main/assets/icons/{lang}.png",
-                        "description": "The image url to use when editing a file."
+                        "description": "The image url to use when editing a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.editing#`. Removed in 7.0."
                     },
                     "vscord.status.image.large.editing.text": {
                         "type": "string",
                         "default": "Editing a {LANG} file",
-                        "description": "The large text to show when editing a file."
+                        "description": "The large text to show when editing a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.editing#`. Removed in 7.0."
                     },
                     "vscord.status.image.large.debugging.key": {
                         "type": "string",
                         "default": "https://raw.githubusercontent.com/LeonardSSH/vscord/main/assets/icons/debugging.png",
-                        "description": "The image url to use when debugging."
+                        "description": "The image url to use when debugging.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.debugging#`. Removed in 7.0."
                     },
                     "vscord.status.image.large.debugging.text": {
                         "type": "string",
                         "default": "Debugging a {LANG} file",
-                        "description": "The large text to show when debugging"
+                        "description": "The large text to show when debugging",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.debugging#`. Removed in 7.0."
                     },
                     "vscord.status.image.large.notInFile.key": {
                         "type": "string",
                         "default": "https://raw.githubusercontent.com/LeonardSSH/vscord/main/assets/icons/idle-{app_id}.png",
-                        "description": "The image url to use when you are not in a file."
+                        "description": "The image url to use when you are not in a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.notInFile#`. Removed in 7.0."
                     },
                     "vscord.status.image.large.notInFile.text": {
                         "type": "string",
                         "default": "",
-                        "description": "The large text to show when you are not in a file."
+                        "description": "The large text to show when you are not in a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.notInFile#`. Removed in 7.0."
                     },
                     "vscord.status.image.small.idle.key": {
                         "type": "string",
                         "default": "https://raw.githubusercontent.com/LeonardSSH/vscord/main/assets/icons/idle.png",
-                        "description": "The image url to use when idling."
+                        "description": "The image url to use when idling.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.idle#`. Removed in 7.0."
                     },
                     "vscord.status.image.small.idle.text": {
                         "type": "string",
                         "default": "zZz",
-                        "description": "The small text to show when idling."
+                        "description": "The small text to show when idling.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.idle#`. Removed in 7.0."
                     },
                     "vscord.status.image.small.viewing.key": {
                         "type": "string",
                         "default": "https://raw.githubusercontent.com/LeonardSSH/vscord/main/assets/icons/{app_id}.png",
-                        "description": "The image url to use when viewing a file."
+                        "description": "The image url to use when viewing a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.viewing#`. Removed in 7.0."
                     },
                     "vscord.status.image.small.viewing.text": {
                         "type": "string",
                         "default": "{app_name}",
-                        "description": "The small text to show when viewing a file."
+                        "description": "The small text to show when viewing a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.viewing#`. Removed in 7.0."
                     },
                     "vscord.status.image.small.editing.key": {
                         "type": "string",
                         "default": "https://raw.githubusercontent.com/LeonardSSH/vscord/main/assets/icons/{app_id}.png",
-                        "description": "The image url to use when editing a file."
+                        "description": "The image url to use when editing a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.editing#`. Removed in 7.0."
                     },
                     "vscord.status.image.small.editing.text": {
                         "type": "string",
                         "default": "{app_name}",
-                        "description": "The small text to show when editing a file."
+                        "description": "The small text to show when editing a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.editing#`. Removed in 7.0."
                     },
                     "vscord.status.image.small.debugging.key": {
                         "type": "string",
                         "default": "https://raw.githubusercontent.com/LeonardSSH/vscord/main/assets/icons/debugging.png",
-                        "description": "The image url to use when debugging."
+                        "description": "The image url to use when debugging.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.debugging#`. Removed in 7.0."
                     },
                     "vscord.status.image.small.debugging.text": {
                         "type": "string",
                         "default": "{app_name}",
-                        "description": "The small text to show when debugging."
+                        "description": "The small text to show when debugging.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.debugging#`. Removed in 7.0."
                     },
                     "vscord.status.image.small.notInFile.key": {
                         "type": "string",
                         "default": "https://raw.githubusercontent.com/LeonardSSH/vscord/main/assets/icons/idle.png",
-                        "description": "The image url to use when you are not in a file."
+                        "description": "The image url to use when you are not in a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.notInFile#`. Removed in 7.0."
                     },
                     "vscord.status.image.small.notInFile.text": {
                         "type": "string",
                         "default": "Snoozin...",
-                        "description": "The small text to show when you are not in a file."
-                    }
-                }
-            },
-            {
-                "title": "Buttons",
-                "properties": {
+                        "description": "The small text to show when you are not in a file.",
+                        "markdownDeprecationMessage": "Moved to `#vscord.activities.notInFile#`. Removed in 7.0."
+                    },
                     "vscord.status.buttons": {
                         "type": "object",
                         "additionalProperties": false,
@@ -826,542 +1988,265 @@
                                     }
                                 }
                             }
-                        }
+                        },
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.enabled": {
                         "type": "boolean",
-                        "default": true
+                        "default": true,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.active.enabled": {
                         "type": "boolean",
-                        "default": false
+                        "default": false,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.active.label": {
                         "type": "string",
                         "default": "Active Label Button 1",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.active.url": {
                         "type": "string",
                         "default": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.inactive.enabled": {
                         "type": "boolean",
-                        "default": false
+                        "default": false,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.inactive.label": {
                         "type": "string",
                         "default": "Inactive Label Button 1",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.inactive.url": {
                         "type": "string",
                         "default": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.idle.enabled": {
                         "type": "boolean",
-                        "default": false
+                        "default": false,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.idle.label": {
                         "type": "string",
                         "default": "Idle Label Button 1",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.idle.url": {
                         "type": "string",
                         "default": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.git.active.enabled": {
                         "type": "boolean",
-                        "default": true
+                        "default": true,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.git.active.label": {
                         "type": "string",
                         "default": "View Repository",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.git.active.url": {
                         "type": "string",
                         "default": "{git_url}",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.git.inactive.enabled": {
                         "type": "boolean",
-                        "default": true
+                        "default": true,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.git.inactive.label": {
                         "type": "string",
                         "default": "View Repository",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.git.inactive.url": {
                         "type": "string",
                         "default": "{git_url}",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.git.idle.enabled": {
                         "type": "boolean",
                         "default": true,
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.git.idle.label": {
                         "type": "string",
                         "default": "View Repository",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button1.git.idle.url": {
                         "type": "string",
                         "default": "{git_url}",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.enabled": {
                         "type": "boolean",
-                        "default": false
+                        "default": false,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.active.enabled": {
                         "type": "boolean",
-                        "default": false
+                        "default": false,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.active.label": {
                         "type": "string",
                         "default": "Active Label Button 2",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.active.url": {
                         "type": "string",
                         "default": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.inactive.enabled": {
                         "type": "boolean",
-                        "default": false
+                        "default": false,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.inactive.label": {
                         "type": "string",
                         "default": "Inactive Label Button 2",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.inactive.url": {
                         "type": "string",
                         "default": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.idle.enabled": {
                         "type": "boolean",
-                        "default": false
+                        "default": false,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.idle.label": {
                         "type": "string",
                         "default": "Idle Label Button 2",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.idle.url": {
                         "type": "string",
                         "default": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.git.active.enabled": {
                         "type": "boolean",
-                        "default": false
+                        "default": false,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.git.active.label": {
                         "type": "string",
                         "default": "Git Active Label Button 2",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.git.active.url": {
                         "type": "string",
                         "default": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.git.inactive.enabled": {
                         "type": "boolean",
-                        "default": false
+                        "default": false,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.git.inactive.label": {
                         "type": "string",
                         "default": "Git Inactive Label Button 2",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.git.inactive.url": {
                         "type": "string",
                         "default": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.git.idle.enabled": {
                         "type": "boolean",
-                        "default": false
+                        "default": false,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.git.idle.label": {
                         "type": "string",
                         "default": "Git Idle Label Button 2",
-                        "minLength": 1
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
                     "vscord.status.buttons.button2.git.idle.url": {
                         "type": "string",
                         "default": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-                        "minLength": 1
-                    }
-                }
-            },
-            {
-                "title": "Misc",
-                "type": "object",
-                "properties": {
-                    "vscord.file.size.round": {
-                        "type": "number",
-                        "default": 2,
-                        "description": "The number of decimal places to round the file size to."
+                        "minLength": 1,
+                        "markdownDeprecationMessage": "Moved to `#vscord.buttons#`. Removed in 7.0."
                     },
-                    "vscord.file.size.spacer": {
-                        "type": "string",
-                        "default": " ",
-                        "description": "Spacer between the number and the unit."
-                    },
-                    "vscord.behaviour.additionalFileMapping": {
-                        "type": "object",
-                        "default": {},
-                        "additionalProperties": {
-                            "type": "string"
-                        },
-                        "description": "Additional regex to check for language, key is regex and value is the language."
-                    },
-                    "vscord.behaviour.suppressNotifications": {
-                        "type": "boolean",
-                        "default": false,
-                        "description": "Suppresses all notifications from the extension."
-                    },
-                    "vscord.behaviour.suppressRpcCouldNotConnect": {
-                        "type": "boolean",
-                        "default": false,
-                        "description": "Suppresses \"RPC_COULD_NOT_CONNECT\" notification."
-                    },
-                    "vscord.behaviour.statusBarAlignment": {
-                        "type": "string",
-                        "enum": [
-                            "Right",
-                            "Left"
-                        ],
-                        "default": "Left",
-                        "description": "Changing the alignment of the status bar."
-                    },
-                    "vscord.file.size.humanReadable": {
-                        "type": "boolean",
-                        "default": true,
-                        "description": "If true, the file size will be displayed in a human readable format (e.g. 1.2 MB). If false, the file size will be displayed in bytes."
-                    },
-                    "vscord.file.size.standard": {
-                        "type": "string",
-                        "enum": [
-                            "iec",
-                            "jedec"
-                        ],
-                        "default": "iec",
-                        "description": "The unit standard to use when displaying the file size."
-                    }
-                }
-            },
-            {
-                "title": "Advanced",
-                "type": "object",
-                "properties": {
-                    "vscord.behaviour.debug": {
-                        "type": "boolean",
-                        "default": false,
-                        "description": "Enable debug mode"
-                    }
-                }
-            },
-            {
-                "title": "@Deprecated",
-                "type": "object",
-                "properties": {
                     "vscord.enabled": {
                         "type": "boolean",
                         "default": true,
                         "description": "Is the extension enabled?",
-                        "order": 0,
-                        "markdownDeprecationMessage": "Use the [built-in setting](https://code.visualstudio.com/docs/editor/extension-marketplace#_disable-an-extension)"
-                    },
-                    "rpc.id": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.app.id#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.app.id instead."
-                    },
-                    "rpc.appName": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.app.name#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.app.name instead."
-                    },
-                    "rpc.enabled": {
-                        "type": "boolean",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.enabled#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.enabled instead."
-                    },
-                    "rpc.detailsEditing": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.details.text.editing#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.details.text.editing instead."
-                    },
-                    "rpc.detailsIdling": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.details.text.idle#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.details.text.idle instead."
-                    },
-                    "rpc.detailsDebugging": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.details.text.debugging#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.details.text.debugging instead."
-                    },
-                    "rpc.detailsViewing": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.details.text.viewing#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.details.text.viewing instead."
-                    },
-                    "rpc.lowerDetailsEditing": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.state.text.editing#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.state.text.editing instead."
-                    },
-                    "rpc.lowerDetailsIdling": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.state.text.idle#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.state.text.idle instead."
-                    },
-                    "rpc.lowerDetailsDebugging": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.state.text.debugging#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.state.text.debugging instead."
-                    },
-                    "rpc.lowerDetailsViewing": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.state.text.viewing#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.state.text.viewing instead."
-                    },
-                    "rpc.lowerDetailsNoWorkspaceFound": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.state.text.noWorkspaceFound#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.state.text.noWorkspaceFound instead."
-                    },
-                    "rpc.baseImageLink": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.image#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.image instead."
-                    },
-                    "rpc.largeImage": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.image#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.image instead."
-                    },
-                    "rpc.largeImageIdling": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.image.small.idle.key#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.image.small.idle.key instead."
-                    },
-                    "rpc.smallImage": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.image.small#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.image.small instead."
-                    },
-                    "rpc.removeElapsedTime": {
-                        "type": "boolean",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.showElapsedTime#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.showElapsedTime instead."
-                    },
-                    "rpc.removeDetails": {
-                        "type": "boolean",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.details.enabled#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.details.enabled instead."
-                    },
-                    "rpc.removeLowerDetails": {
-                        "type": "boolean",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.details#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.details instead."
-                    },
-                    "rpc.removeLowerDetailsIdling": {
-                        "type": "boolean",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.details.text.idle#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.details.text.idle instead."
-                    },
-                    "rpc.showProblems": {
-                        "type": "boolean",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.problems.enabled#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.problems.enabled instead."
-                    },
-                    "rpc.problemsText": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.problems.text#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.problems.text instead."
-                    },
-                    "rpc.ignoreWorkspaces": {
-                        "type": "array",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.ignore.workspaces#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.ignore.workspaces instead."
-                    },
-                    "rpc.ignoreWorkspacesText": {
-                        "type": [
-                            "string",
-                            "object"
-                        ],
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.ignore.workspacesText#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.ignore.workspacesText instead."
-                    },
-                    "rpc.checkIdle": {
-                        "type": "boolean",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.idle.enabled#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.idle.enabled instead."
-                    },
-                    "rpc.disconnectOnIdle": {
-                        "type": "boolean",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.idle.disconnectOnIdle#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.idle.disconnectOnIdle instead."
-                    },
-                    "rpc.resetElapsedTimeAfterIdle": {
-                        "type": "boolean",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.idle.resetElapsedTime#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.idle.resetElapsedTime instead."
-                    },
-                    "rpc.idleTimeout": {
-                        "type": "number",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.idle.timeout#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.idle.timeout instead."
-                    },
-                    "rpc.idleText": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.image.small.idle.text#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.image.small.idle.text instead."
-                    },
-                    "rpc.buttonEnabled": {
-                        "type": "boolean",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.buttons.button1.enabled#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.buttons.button1.enabled instead."
-                    },
-                    "rpc.buttonActiveLabel": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.buttons.button1.active.label#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.buttons.button1.active.label instead."
+                        "markdownDeprecationMessage": "No longer used. Removed in 7.0."
                     },
                     "vscord.status.button.active.enabled": {
                         "type": "boolean",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.buttons.button1.git.enabled#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.buttons.button1.git.label instead."
+                        "markdownDeprecationMessage": "No longer used. Removed in 7.0."
                     },
                     "vscord.status.button.active.label": {
                         "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.buttons.button1.git.label#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.buttons.button1.git.label instead."
+                        "markdownDeprecationMessage": "No longer used. Removed in 7.0."
                     },
                     "vscord.status.button.active.url": {
                         "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.buttons.button1.git.url#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.buttons.button1.git.url instead."
+                        "markdownDeprecationMessage": "No longer used. Removed in 7.0."
                     },
                     "vscord.status.button.idle.enabled": {
                         "type": "boolean",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.buttons.button1.idle.enabled#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.buttons.button1.idle.label instead."
+                        "markdownDeprecationMessage": "No longer used. Removed in 7.0."
                     },
                     "vscord.status.button.idle.label": {
                         "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.buttons.button1.idle.label#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.buttons.button1.idle.label instead."
+                        "markdownDeprecationMessage": "No longer used. Removed in 7.0."
                     },
                     "vscord.status.button.idle.url": {
                         "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.buttons.button1.idle.url#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.buttons.button1.idle.url instead."
+                        "markdownDeprecationMessage": "No longer used. Removed in 7.0."
                     },
                     "vscord.status.button.inactive.enabled": {
                         "type": "boolean",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.buttons.button1.inactive.enabled#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.buttons.button1.inactive.label instead."
+                        "markdownDeprecationMessage": "No longer used. Removed in 7.0."
                     },
                     "vscord.status.button.inactive.label": {
                         "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.buttons.button1.inactive.label#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.buttons.button1.inactive.label instead."
+                        "markdownDeprecationMessage": "No longer used. Removed in 7.0."
                     },
                     "vscord.status.button.inactive.url": {
                         "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.buttons.button1.inactive.url#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.buttons.button1.inactive.url instead."
-                    },
-                    "rpc.buttonActiveUrl": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.buttons.button1.active.url#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.buttons.button1.active.url instead."
-                    },
-                    "rpc.buttonInactiveLabel": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.buttons.button1.inactive.label#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.buttons.button1.inactive.label instead."
-                    },
-                    "rpc.buttonInactiveUrl": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.status.buttons.button1.inactive.url#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.status.buttons.button1.inactive.url instead."
-                    },
-                    "rpc.ignoreRepositories": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.ignore.repositories#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.ignore.repositories instead."
-                    },
-                    "rpc.ignoreOrganizations": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.ignore.organizations#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.ignore.organizations instead."
-                    },
-                    "rpc.ignoreGitHosts": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.ignore.gitHosts#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.ignore.gitHosts instead."
-                    },
-                    "rpc.suppressNotifications": {
-                        "type": "boolean",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.behaviour.suppressNotifications#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.behaviour.suppressNotifications instead."
-                    },
-                    "rpc.prioritizeLanguagesOverExtensions": {
-                        "type": "boolean",
-                        "markdownDeprecationMessage": "**Deprecated**",
-                        "deprecationMessage": "Deprecated"
-                    },
-                    "rpc.fileSizeHumanReadable": {
-                        "type": "boolean",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.behaviour.size.humanReadable#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.behaviour.size.humanReadable instead."
-                    },
-                    "rpc.fileSizeSpec": {
-                        "type": "string",
-                        "enum": [
-                            "si",
-                            "iec",
-                            "jedec"
-                        ],
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.file.size.standard#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.file.size.standard instead."
-                    },
-                    "rpc.fileSizeFixed": {
-                        "type": "number",
-                        "markdownDeprecationMessage": "**Deprecated**",
-                        "deprecationMessage": "Deprecated"
-                    },
-                    "rpc.fileSizeSpacer": {
-                        "type": "string",
-                        "markdownDeprecationMessage": "**Deprecated**: Please use `#vscord.file.size.spacer#` instead.",
-                        "deprecationMessage": "Deprecated: Please use vscord.file.size.spacer instead."
+                        "markdownDeprecationMessage": "No longer used. Removed in 7.0."
                     }
                 }
             }
@@ -1370,11 +2255,11 @@
     "capabilities": {
         "virtualWorkspaces": {
             "supported": false,
-            "description": "Cannot access local Discord RPC when running in virtual workspace"
+            "description": "The file and git variables need files on disk."
         }
     },
     "engines": {
-        "vscode": "^1.52.0"
+        "vscode": "^1.90.0"
     },
     "packageManager": "npm@12.2.1",
     "allowScripts": {

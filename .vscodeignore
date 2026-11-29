@@ -2,8 +2,13 @@ assets/icons/
 node_modules/
 .github/
 .vscode/
+.vscode-test/
 out/
 src/
+docs/
+examples/
+packages/
+generators/
 
 ADDING_LANGUAGE.md
 package-lock.json
@@ -14,4 +19,3 @@ tsconfig.json
 .vscodeignore
 .prettierrc
 .gitignore
-suckmyass
