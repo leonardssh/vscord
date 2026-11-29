@@ -938,7 +938,7 @@
             "image": "js"
         },
         
-        "/^nu$/":{
+        "/\\.nu$/":{
             "image": "nushell"
         }
         
