@@ -303,6 +303,10 @@
         {
             "language": "yaml",
             "image": "yaml"
+        },
+        {
+            "language": "nushell",
+            "image": "nushell"
         }
     ],
     "KNOWN_EXTENSIONS": {
@@ -932,6 +936,11 @@
         },
         "/\\.(es6?|m?js|pac)$/": {
             "image": "js"
+        },
+        
+        "/\\.nu$/":{
+            "image": "nushell"
         }
+        
     }
 }
