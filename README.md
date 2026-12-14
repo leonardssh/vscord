@@ -82,6 +82,132 @@ You can override them per language. Only the fields you set change, and everythi
 
 In a multi-root workspace, each folder's `.vscode/settings.json` can set its own templates for the files inside it.
 
+### MessageFormat
+
+Any template can also be written in [MessageFormat 2](https://messageformat.unicode.org/), which can pick text by a variable's value. Variables start with `$` there, so `{$file_name}` is a MessageFormat template and `{file_name}` isn't. You can mix both kinds of template freely, since vscord decides for each one. This shows a different line for no problems, one problem and several:
+
+```json
+"vscord.activities.editing": {
+    "details": ".input {$problems_count :number} .match $problems_count 0 {{In {$workspace}}} one {{In {$workspace}, 1 problem}} * {{In {$workspace}, {$problems_count} problems}}"
+}
+```
+
+A template counts as MessageFormat when it starts with `.input`, `.local` or `.match`, or contains `{$`. An unknown variable shows up as `{$name}`. If a template has a syntax error, vscord shows it as plain text and logs the error to the VSCord output. To turn MessageFormat off, add `messageformat` to `vscord.modules.disabled`.
+
+### Presence providers
+
+Some modules can build the whole presence themselves instead of using the activity templates, for example from one big MessageFormat message. They only do that if you list them in `vscord.presence.providers`, so installing an extension never changes your presence on its own:
+
+```json
+"vscord.presence.providers": ["myext.presence"]
+```
+
+vscord still picks the activity, then asks the listed modules in order. The first one that returns something is used. Any field it leaves out comes from the activity's templates as usual, so a provider can change just the first line. Privacy settings still apply to every variable it reads, and Discord's limits still apply to what it returns. Remove the module from the list to go back to your templates. `VSCord: Show modules` shows which modules can be providers and whether they're on.
+
+#### One MessageFormat message for everything
+
+The built-in `messageformat` module is a provider too. Instead of templates for each activity, you write one message that picks every field at once:
+
+```json
+"vscord.presence.providers": ["messageformat"],
+"vscord.messageformat.presenceFile": "~/vscord.mf2"
+```
+
+```
+.input {$activity :string}
+.input {$problems_count :string}
+.match $activity $problems_count
+editing 0 {{
+details=Editing {$file_name}
+largeImage={$lang}
+}}
+editing * {{
+details=Editing {$file_name}
+state={$problems_count} problems
+}}
+* * {{}}
+```
+
+The message gets every variable as `{$name}`, `$activity` for the activity vscord picked, and `$private` (`true` or `false`) for privacy mode. Each line it returns is `key=value`, with the keys `details`, `detailsUrl`, `state`, `stateUrl`, `largeImage`, `largeImageText`, `smallImage` and `smallImageText`. An image that's just a name, like `typescript`, means vscord's icon with that name. `state=` leaves the field out, and a field the message doesn't set comes from the activity's templates, so `* * {{}}` hands everything else to them.
+
+<details>
+<summary>A full example that covers the default activities and privacy mode</summary>
+
+```
+.input {$private :string}
+.input {$activity :string}
+.input {$problems_count :string}
+.match $private $activity $problems_count
+true * * {{
+details=Working on something private
+state=
+largeImage={$app_id}
+largeImageText={$app_name}
+smallImage=
+smallImageText=
+}}
+false editing 0 {{
+details=In {$workspace}
+state=Working on {$file_name}{$file_extension}
+largeImage={$lang}
+largeImageText=Editing {$a_LANG} file
+smallImage={$app_id}
+smallImageText={$app_name}
+}}
+false editing * {{
+details=In {$workspace}, {$problems_count} problems
+state=Working on {$file_name}{$file_extension}
+largeImage={$lang}
+largeImageText=Editing {$a_LANG} file
+smallImage={$app_id}
+smallImageText={$app_name}
+}}
+false debugging * {{
+details=Debugging {$file_name}{$file_extension}
+state=In {$workspace}
+largeImage=debugging
+largeImageText=Debugging {$a_LANG} file
+smallImage={$app_id}
+smallImageText={$app_name}
+}}
+false notebook * {{
+details=In {$workspace}
+state=Cell {$notebook_cell_index} of {$notebook_cell_count} in {$file_name}{$file_extension}
+largeImage={$lang}
+largeImageText=Editing a {$notebook_cell_language} cell
+smallImage={$app_id}
+smallImageText={$app_name}
+}}
+false terminal * {{
+details=In {$workspace}
+state=Running {$terminal_command} in the terminal
+largeImage=shell
+largeImageText=Using the terminal
+smallImage={$app_id}
+smallImageText={$app_name}
+}}
+false idle * {{
+details=Idling
+state=
+largeImage=idle-{$app_id}
+largeImageText=Idling
+smallImage=idle
+smallImageText=zZz
+}}
+* * * {{}}
+```
+
+</details>
+
+For a short message you can use `vscord.messageformat.presence` instead of a file. `presenceFile` can only be set in your user settings and wins over `presence`. vscord reloads the file when you save it.
+
+A few things to know:
+
+- MessageFormat picks the variant whose keys match best, not the first one. Order doesn't matter, and the same keys twice is an error.
+- If the message has an error or the file can't be read, vscord uses your templates and logs why to the VSCord output.
+- Line breaks in variable values become spaces, so a file name can't add a field.
+- Discord doesn't let apps change your online status, so a `circle=` line is ignored.
+
 ### Commands
 
 | Command                                              | What it does                                                                      |

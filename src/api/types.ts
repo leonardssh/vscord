@@ -37,7 +37,6 @@ export interface VSCordAPI {
     /** Rebuilds the presence and sends it if it changed. Calls are debounced, so it's cheap to call often. */
     refresh(): void;
 
-    /** Renders a template like `"{file_name} in {workspace}"` with the current variables. */
     render(template: string): Promise<string>;
 
     /** Same as {@link ModuleContext.isActivityActive}. */
@@ -112,6 +111,13 @@ export interface ModuleContribution {
     /** Activities this module can show. */
     activities?: ActivityDefinition[];
 
+    formats?: TemplateFormat[];
+
+    presence?(
+        activity: string,
+        resolve: (name: string) => Promise<string | undefined>
+    ): MaybePromise<PresenceFields | undefined>;
+
     /** Privacy categories to hide right now, on top of the user's privacy settings. For example `["git"]` while the repository is ignored. */
     hide?(): PrivacyCategory[];
 }
@@ -165,6 +171,14 @@ export interface ActivityDefinition {
     defaults?: ActivityTemplate;
 }
 
+export interface TemplateFormat {
+    id: string;
+    description: string;
+    priority: number;
+    detect: RegExp;
+    render(template: string, resolve: (name: string) => Promise<string | undefined>): MaybePromise<string>;
+}
+
 /** The templates for an activity's presence fields. Each one can use variables. Fields that render empty are left out. */
 export interface ActivityTemplate {
     /** The first line under the app name. */
@@ -197,6 +211,8 @@ export interface ActivityTemplate {
      */
     buttons?: { label: string; url: string }[];
 }
+
+export type PresenceFields = ActivityTemplate;
 
 /** The presence vscord last sent, with every template rendered. */
 export interface PresenceSnapshot {

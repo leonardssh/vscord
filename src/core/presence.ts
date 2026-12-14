@@ -1,8 +1,9 @@
 import { window, workspace, type ConfigurationScope } from "vscode";
-import type { ActivityDefinition, ActivityTemplate, PresenceSnapshot } from "../api/types";
+import type { ActivityDefinition, ActivityTemplate, PresenceFields, PresenceSnapshot } from "../api/types";
 import { getActiveUri } from "../modules/activeEditor";
 import { getSetting, type Settings } from "./config";
-import { renderTemplate, type ResolveVariable } from "./template";
+
+type Render = (template: string) => Promise<string>;
 
 interface ActivitySettings extends ActivityTemplate {
     enabled?: boolean;
@@ -54,22 +55,24 @@ export const getActivitySettings = (activity: ActivityDefinition, scope?: Config
     };
 };
 
-export const buildPresence = async (template: ActivityTemplate, resolve: ResolveVariable) => {
-    const render = async (field: keyof Omit<ActivityTemplate, "buttons">) =>
-        (await renderTemplate(template[field] ?? "", resolve)).trim();
+export const buildPresence = async (template: ActivityTemplate, render: Render, provided?: PresenceFields) => {
+    const renderField = async (field: keyof Omit<ActivityTemplate, "buttons">) => {
+        const text: unknown = provided?.[field];
+        return (typeof text === "string" ? text : await render(template[field] ?? "")).trim();
+    };
 
     // The fields finish rendering in any order, but the same presence has to come out the same every time.
     const fields = await Promise.all([
         ...TEXT_FIELDS.map(async (field) => {
-            const text = await render(field);
+            const text = await renderField(field);
             return text ? [field, fitTextField(text)] : [];
         }),
         ...IMAGE_FIELDS.map(async (field) => {
-            const key = await render(field);
+            const key = await renderField(field);
             return key ? [field, useCustomIcon(key)] : [];
         }),
         ...URL_FIELDS.map(async (field) => {
-            const url = await render(field);
+            const url = await renderField(field);
             return url.length <= 256 && isWebUrl(url) ? [field, url] : [];
         })
     ]);
@@ -78,18 +81,30 @@ export const buildPresence = async (template: ActivityTemplate, resolve: Resolve
     return presence;
 };
 
-export const buildButtons = async (activityId: string, own: ActivityTemplate["buttons"], resolve: ResolveVariable) => {
+export const buildButtons = async (
+    activityId: string,
+    own: ActivityTemplate["buttons"],
+    render: Render,
+    provided?: PresenceFields["buttons"]
+) => {
     const buttons: NonNullable<PresenceSnapshot["buttons"]> = [];
-    // Both come from settings.json, where a label or URL can be anything
-    const entries: [unknown, unknown][] = [
-        ...(own ?? []).map((button): [unknown, unknown] => [button?.label, button?.url]),
-        ...Object.entries(getSetting(activityId === "idle" ? "vscord.idleButtons" : "vscord.buttons") ?? {})
+    const fromProvider = Array.isArray(provided);
+    const toEntry = (button: unknown): [unknown, unknown] => [
+        (button as { label?: unknown } | undefined)?.label,
+        (button as { url?: unknown } | undefined)?.url
     ];
+    const entries: [unknown, unknown][] = fromProvider
+        ? provided.map(toEntry)
+        : [
+              ...(own ?? []).map(toEntry),
+              ...Object.entries(getSetting(activityId === "idle" ? "vscord.idleButtons" : "vscord.buttons") ?? {})
+          ];
+    const toText = async (template: string) => (fromProvider ? template : render(template));
 
     for (const [label, url] of entries) {
         if (typeof label !== "string" || typeof url !== "string") continue;
-        const text = cut((await renderTemplate(label, resolve)).trim(), 32).trimEnd();
-        const link = (await renderTemplate(url, resolve)).trim();
+        const text = cut((await toText(label)).trim(), 32).trimEnd();
+        const link = (await toText(url)).trim();
         if (text && link.length <= 512 && isWebUrl(link)) buttons.push({ label: text, url: link });
         if (buttons.length === 2) break;
     }

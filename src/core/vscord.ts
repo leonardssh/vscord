@@ -66,7 +66,7 @@ export class VSCord {
         this.#context = context;
         this.#timer = new Timer(context.globalState, context.workspaceState);
         this.#migration = this.migrateSettings();
-        for (const module of builtInModules) this.#modules.register(module);
+        for (const module of builtInModules) this.#modules.register(module, true);
 
         if (this.#enabled) void this.reconnect();
         else this.#statusBar.update("disabled");
@@ -160,14 +160,16 @@ export class VSCord {
             if (settings.hidePresence) return await this.#clearPresence();
 
             const resolve = this.#modules.createResolver();
+            const render = (template: string) => this.#modules.render(template, resolve);
             const startTimestamp = this.#timer.getStart();
             const endTimestamp = startTimestamp === undefined ? undefined : this.#modules.getEnd(activity);
             if (endTimestamp !== undefined) {
                 this.#endTimer = setTimeout(() => this.refresh(), Math.min(endTimestamp - Date.now(), MAX_TIMEOUT));
             }
+            const provided = await this.#modules.providePresence(activity.id, resolve);
             const presence = {
-                ...(await buildPresence(settings, resolve)),
-                buttons: await buildButtons(activity.id, settings.buttons, resolve),
+                ...(await buildPresence(settings, render, provided)),
+                buttons: await buildButtons(activity.id, settings.buttons, render, provided?.buttons),
                 ...(endTimestamp === undefined ? { startTimestamp } : { endTimestamp })
             };
             const activityType = ACTIVITY_TYPES[getSetting("vscord.app.activityType") ?? "playing"];

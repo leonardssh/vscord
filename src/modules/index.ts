@@ -6,6 +6,7 @@ import { fileModule } from "./file";
 import { gitModule } from "./git";
 import { idleModule } from "./idle";
 import { languageModule } from "./language";
+import { messageFormatModule } from "./messageformat";
 import { notebookModule } from "./notebook";
 import { privacyModule } from "./privacy";
 import { problemsModule } from "./problems";
@@ -24,5 +25,6 @@ export const builtInModules: VSCordModule[] = [
     idleModule,
     privacyModule,
     notebookModule,
-    terminalModule
+    terminalModule,
+    messageFormatModule
 ];

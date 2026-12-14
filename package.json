@@ -51,6 +51,7 @@
         "@xhayper/discord-rpc": "^1.5.1",
         "filesize": "^11.0.29",
         "git-url-parse": "^16.1.0",
+        "messageformat": "^4.1.0",
         "normalize-url": "^10.0.0"
     },
     "devDependencies": {
@@ -1339,6 +1340,34 @@
                         },
                         "default": [],
                         "markdownDescription": "IDs of modules to turn off, like `git` or `idle`."
+                    },
+                    "vscord.presence.providers": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "default": [],
+                        "markdownDescription": "IDs of modules allowed to build the whole presence instead of the activity templates, in order. The first one that returns something is used, and any field it leaves out comes from the templates. Nothing is listed by default, so installing an extension never changes your presence on its own. `VSCord: Show modules` shows which modules can do this."
+                    },
+                    "vscord.templates.formats": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "number"
+                        },
+                        "default": {},
+                        "markdownDescription": "Changes the priority of template formats, like `{ \"messageformat\": 150 }`. When more than one format matches a template, the highest priority renders it. Built-in formats start at 100 and formats from other extensions at 99 or lower. Templates no format matches use the `{name|fallback}` syntax. Turn a format off by adding its module to `vscord.modules.disabled`."
+                    },
+                    "vscord.messageformat.presence": {
+                        "type": "string",
+                        "default": "",
+                        "editPresentation": "multilineText",
+                        "markdownDescription": "One [MessageFormat 2](https://messageformat.unicode.org/) message that builds the whole presence. Only used while `messageformat` is in `vscord.presence.providers`. It gets every variable as `{$name}`, plus `$activity` for the activity vscord picked and `$private` for privacy mode, and returns `key=value` lines like `details=Editing {$file_name}`. The keys are `details`, `detailsUrl`, `state`, `stateUrl`, `largeImage`, `largeImageText`, `smallImage` and `smallImageText`. Fields it leaves out come from the activity's templates. `vscord.messageformat.presenceFile` replaces this setting when it's set."
+                    },
+                    "vscord.messageformat.presenceFile": {
+                        "type": "string",
+                        "default": "",
+                        "scope": "application",
+                        "markdownDescription": "Absolute path to a file with the message for `vscord.messageformat.presence`, like `~/vscord.mf2`. vscord reloads it when the file changes. It can only be set in your user settings, so a workspace can't point it at your files."
                     }
                 }
             },

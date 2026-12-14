@@ -4,7 +4,9 @@ import type {
     ActivityDefinition,
     ModuleContext,
     ModuleContribution,
+    PresenceFields,
     PrivacyCategory,
+    TemplateFormat,
     VariableDefinition,
     VSCordModule
 } from "../api/types";
@@ -15,9 +17,11 @@ import { renderTemplate, type ResolveVariable } from "./template";
 type ModuleStatus = "loading" | "running" | "failed" | "disabled" | "unsupported";
 
 const RESOLVE_TIMEOUT = 3000;
+const MAX_EXTERNAL_FORMAT_PRIORITY = 99;
 
 interface RegisteredModule {
     module: VSCordModule;
+    builtIn: boolean;
     logger: Logger;
     subscriptions: Disposable[];
     status: ModuleStatus;
@@ -54,6 +58,8 @@ export class ModuleManager {
     readonly #modules = new Map<string, RegisteredModule>();
     readonly #checking = new Set<string>();
     readonly #resolving = new AsyncLocalStorage<Resolving>();
+    readonly #failedTemplates = new Set<string>();
+    readonly #failedProviders = new Set<string>();
     #disposed = false;
 
     constructor(
@@ -61,12 +67,13 @@ export class ModuleManager {
         private readonly refresh: () => void
     ) {}
 
-    register(module: VSCordModule): Disposable {
+    register(module: VSCordModule, builtIn = false): Disposable {
         if (this.#disposed) return new Disposable(() => {});
         if (this.#modules.has(module.id)) throw new Error(`A module with the ID "${module.id}" is already registered`);
 
         const entry: RegisteredModule = {
             module,
+            builtIn,
             logger: this.logger.scoped(module.id),
             subscriptions: [],
             status: "loading",
@@ -100,12 +107,44 @@ export class ModuleManager {
     }
 
     contributions() {
-        return [...this.#modules.values()].map(({ module, status, contribution }) => ({
-            id: module.id,
-            status,
-            activities: contribution?.activities ?? [],
-            variables: Object.entries(contribution?.variables ?? {})
+        return [...this.#modules.values()].map((entry) => ({
+            id: entry.module.id,
+            status: entry.status,
+            activities: entry.contribution?.activities ?? [],
+            variables: Object.entries(entry.contribution?.variables ?? {}),
+            formats: (entry.contribution?.formats ?? []).map((format) => ({
+                format,
+                priority: this.#formatPriority(entry, format)
+            })),
+            providesPresence: typeof entry.contribution?.presence === "function"
         }));
+    }
+
+    async providePresence(activity: string, resolve: ResolveVariable): Promise<PresenceFields | undefined> {
+        const providers = getSetting("vscord.presence.providers");
+        if (!Array.isArray(providers)) return undefined;
+
+        for (const id of providers) {
+            const entry = this.#modules.get(id);
+            const contribution = entry?.status === "running" ? entry.contribution : undefined;
+            if (!entry || typeof contribution?.presence !== "function") continue;
+
+            try {
+                const fields: unknown = await withTimeout(
+                    contribution.presence(activity, async (name) => resolve(name))
+                );
+                if (fields !== undefined && (typeof fields !== "object" || fields === null)) {
+                    throw new Error("presence() has to return an object or undefined");
+                }
+                this.#failedProviders.delete(id);
+                if (fields !== undefined) return fields as PresenceFields;
+            } catch (error) {
+                if (this.#failedProviders.has(id)) continue;
+                this.#failedProviders.add(id);
+                entry.logger.error("presence() failed, using the activity's templates", error);
+            }
+        }
+        return undefined;
     }
 
     findActiveActivity(isEnabled: (activity: ActivityDefinition) => boolean): ActivityDefinition | undefined {
@@ -159,8 +198,23 @@ export class ModuleManager {
         };
     }
 
-    render(template: string) {
-        return renderTemplate(template, this.createResolver());
+    async render(template: string, resolve = this.createResolver()): Promise<string> {
+        const found = this.#formats().find(({ format }) => format.detect.test(template));
+        if (!found) return renderTemplate(template, resolve);
+
+        const { entry, format } = found;
+        try {
+            const rendered: unknown = await withTimeout(format.render(template, async (name) => resolve(name)));
+            if (typeof rendered !== "string") throw new Error("render() has to return a string");
+            return rendered;
+        } catch (error) {
+            const key = `${format.id}\0${template}`;
+            if (!this.#failedTemplates.has(key)) {
+                this.#failedTemplates.add(key);
+                entry.logger.error(`${format.id} couldn't render "${template}", using vscord's syntax instead`, error);
+            }
+            return renderTemplate(template, resolve);
+        }
     }
 
     dispose() {
@@ -235,7 +289,43 @@ export class ModuleManager {
             }
         }
 
-        return { ...contribution, activities };
+        const takenFormats = new Set(
+            this.#running().flatMap((other) => (other.contribution.formats ?? []).map((format) => format.id))
+        );
+        const formats = contribution.formats?.flatMap((format): TemplateFormat[] => {
+            if (!(format.detect instanceof RegExp)) {
+                entry.logger.error(`the format "${format.id}" has no detect regex, skipping it`);
+                return [];
+            }
+            if (takenFormats.has(format.id)) {
+                entry.logger.error(`a format with the ID "${format.id}" already exists, skipping it`);
+                return [];
+            }
+            takenFormats.add(format.id);
+            const detect = new RegExp(format.detect.source, format.detect.flags.replace(/[gy]/g, ""));
+            const priority = Number.isFinite(format.priority) ? format.priority : 0;
+            return [{ ...format, priority, detect, render: (template, resolve) => format.render(template, resolve) }];
+        });
+
+        return { ...contribution, activities, formats };
+    }
+
+    #formats() {
+        return this.#running()
+            .flatMap((entry) =>
+                (entry.contribution.formats ?? []).map((format) => ({
+                    entry,
+                    format,
+                    priority: this.#formatPriority(entry, format)
+                }))
+            )
+            .sort((a, b) => b.priority - a.priority);
+    }
+
+    #formatPriority(entry: RegisteredModule, format: TemplateFormat) {
+        const override = getSetting("vscord.templates.formats")?.[format.id];
+        if (typeof override === "number") return override;
+        return entry.builtIn ? format.priority : Math.min(format.priority, MAX_EXTERNAL_FORMAT_PRIORITY);
     }
 
     #setStatus(entry: RegisteredModule, status: ModuleStatus) {

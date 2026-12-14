@@ -218,6 +218,12 @@ export type ExtensionConfigGenerated = {
     "vscord.file.size.standard": "iec" | "jedec";
     "vscord.behaviour.debug": boolean;
     "vscord.modules.disabled": string[];
+    "vscord.presence.providers": string[];
+    "vscord.templates.formats": {
+        [key: string]: number;
+    };
+    "vscord.messageformat.presence": string;
+    "vscord.messageformat.presenceFile": string;
 };
 
 export type DeprecatedConfigGenerated = {
