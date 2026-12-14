@@ -1,0 +1,21 @@
+{
+    "name": "vscord-api",
+    "version": "1.0.0",
+    "description": "Types for the vscord extension API",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/LeonardSSH/vscord",
+        "directory": "packages/api"
+    },
+    "types": "types.d.ts",
+    "files": [
+        "types.d.ts"
+    ],
+    "scripts": {
+        "prepack": "tsc -p ."
+    },
+    "peerDependencies": {
+        "@types/vscode": ">=1.90.0"
+    }
+}

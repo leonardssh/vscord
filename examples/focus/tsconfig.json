@@ -1,0 +1,11 @@
+{
+    "compilerOptions": {
+        "module": "commonjs",
+        "target": "ES2022",
+        "lib": ["ES2022"],
+        "strict": true,
+        "outDir": "out",
+        "rootDir": "src"
+    },
+    "include": ["src"]
+}

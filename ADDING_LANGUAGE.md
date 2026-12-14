@@ -1,86 +1,76 @@
-# Adding a Programming Language
+# Adding a language
 
-Adding a Programming Language to the extension is easy, you can either add it to the repository OR define it in `vscord.additionalFileMapping`.
+File icons are picked using the table in [src/modules/language/icons.json](/src/modules/language/icons.json). The images live in [assets/icons/](/assets/icons/), and each entry in the table is named after its PNG.
 
-To make the language appear you need to add it extension to the language data json or `vscord.additionalFileMapping`, then to make icon appear you need to add it to [assets/icons/](/assets/icons/).
+If you just want an icon for yourself, there's no need to touch vscord at all. Point the file at any icon that already exists using `vscord.behaviour.additionalFileMapping`:
 
-Data for Programming Language will be located in [src/data/languages.json](/src/data/languages.json)
-Icon for Programming Language will be located in [assets/icons/](/assets/icons/)
-
-## Adding Language Data
-
-There's currently two value that store information for language, that is `KNOWN_LANGUAGES` and `KNOWN_EXTENSIONS`.
-It's not necessary to fill both field, only one is needed, but you can fill both field.<br>
-
-If possible, please also sort the key by alphabetical order!
-
-### KNOWN_LANGUAGES
-
-`KNOWN_LANGUAGES` is a [record](https://www.typescriptlang.org/docs/handbook/utility-types.html#recordkeys-type) of Language ID and icon.
-It's usually specified by extension developer who add support for that specific language.
-
-#### Finding Language ID
-
-You can find the ID by doing the following.
-
-- CTRL + SHIFT + P
-- Change Language Mode
-- Search for the language
-- Next to the language mode, in the bracket is the id for the language
-
-For example, in the Language Mode menu, when selecting `C++` it shows `C++ (cpp)`, that mean that `cpp` is the language id
-
-#### Example
-
-```ts
-/*
-K: Language ID
-V: Icon
-*/
-const KNOWN_LANGUAGES: Record<string, string> = {
-    cpp: "cpp",
-    // Language with ID "cpp" is linked to image "cpp" in "assets" folder
-    astro: "astro",
-    // Language with ID "astro" is linked to image "astro" in "assets" folder
-    jsonc: "jsoncomments"
-    // Language with ID "jsonc" is linked to image "jsoncomments" in "assets" folder
-};
+```json
+"vscord.behaviour.additionalFileMapping": {
+    ".tpl": "html",
+    "/^justfile$/i": "makefile"
+}
 ```
 
-### KNOWN_EXTENSIONS
+Need an icon vscord doesn't have? Map the file to a new name, then give that name an image in `vscord.images.icons`. Discord downloads the image itself, so it has to be at a public URL:
 
-This is used when there's no matching id in the `KNOWN_LANGUAGES`, or when extension for that language id is not installed, it will check if current file ends with the specified value
-
-#### Example
-
-```ts
-/*
-K: RegEx to test at the end of string
-V: Icon
-*/
-const KNOWN_EXTENSIONS: Record<string, string> = {
-    ".cpp": "cpp",
-    // File that end with ".cpp" is linked to image "cpp" in "assets" folder
-    ".cc": "cpp",
-    // File that end with ".cc" is linked to image "cpp" in "assets" folder
-    "/\\.c[+px]{2}$|\\.cc$/i": "cpp"
-    // File that end with this regex is linked to image "cpp" in "assets" folder
-};
+```json
+"vscord.behaviour.additionalFileMapping": {
+    ".roc": "roc"
+},
+"vscord.images.icons": {
+    "roc": "https://raw.githubusercontent.com/<user>/<repo>/main/roc.png"
+}
 ```
 
-## Adding a new Language Icon
+`vscord.images.icons` works for vscord's own icons too, so you can replace `"ts"` or `"vscode"` if you don't like them. Anything you leave out still comes from vscord.
 
-When adding an icon for a language, please read the information below before doing so!
+## The icon table
 
-### Requirements
+An entry can have up to four lists:
 
-#### Sizing
+```json
+"docker": {
+    "languages": ["dockerfile", "dockercompose"],
+    "filenames": ["docker-sync.yml"],
+    "patterns": ["^(dockerfile|docker-compose)"],
+    "extensions": [".dockerfile", ".dockerignore", ".dockercompose"]
+}
+```
+
+vscord tries them in this order and uses the first match:
+
+1. `filenames` matches the whole file name, for example `package.json`.
+2. `patterns` are regular expressions tested against the file name. Reach for these only when a list of names really won't do. They're harder to read and easy to get wrong.
+3. `extensions` are tried longest first, so `foo.blade.php` hits `.blade.php` before `.php`. Extensions can contain dots, and a file called `.bashrc` counts as having the extension `.bashrc`.
+4. `languages` is the language ID VS Code gave the file.
+
+Write file names and extensions in lower case. Matching ignores case anyway. Each file name and extension can only appear once across the whole table, and a test will fail if two entries claim the same one.
+
+Please keep the entries sorted by name.
+
+### Finding a language ID
+
+1. Open a file in that language.
+2. Run `Change Language Mode` from the command palette.
+3. The ID is in brackets after the language name. `C++ (cpp)` means the ID is `cpp`.
+
+Language IDs come from whatever extension adds support for the language, and not everyone has that extension installed. So add the file extensions as well, not just the ID.
+
+## Adding an icon
+
+Drop the PNG in `assets/icons/` and add an entry with the same name to `icons.json`. A test fails if an entry points at a PNG that doesn't exist, or if a PNG isn't used by any entry.
+
+Don't rename or delete existing icons, ever. People link to them directly from their own settings, and CI fails if one disappears.
+
+## Icon requirements
+
+### Size
 
 - The icon should be 1024px x 1024px.
 - Please use PNG file format. Note that this does **NOT** mean that the icon should have a transparent background.
 - Recommend logo size is 512px x 512px.
 
-#### Color
+### Color
 
 > [!TIP]
 > It is recommended to use HSL instead of RGB.
@@ -96,21 +86,17 @@ Here are some examples:
 | :------------------------------: | :---------------------------------: | :----------------------------: | :----------------------------: | :------------------------------: |
 |               Rust               |               Holy C                |              QML               |              JSX               |               Yarn               |
 
-#### Logo
+### Logo
 
 - You should use the official logo of the language UNLESS it's necessary to use other icon (e.g. the logo is too complex)
 - The icon should be minimalistic.
 
-### Note
+## Missing icons
 
-If you can't make an icon, then that's fine. Just add the language name to the list in next section. A future contributor might be able to work on it!
-
-### Missing Icon List
+Can't make an icon yourself? That's fine. Add the language to this list and maybe someone else will pick it up.
 
 Use the following format `<Language Name> (<Language Icon.png>) ([Link to language website / information about the language])` where `<>` is required, `[]` is optional
 
 Example: `C++ (cpp.png) (https://en.wikipedia.org/wiki/C%2B%2B)`
-
-#### List
 
 - Example ([example.png](https://example.com)) [Website](https://example.com)

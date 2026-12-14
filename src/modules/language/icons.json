@@ -1,0 +1,992 @@
+{
+    "agda": {
+        "extensions": [".agda", ".lagda"]
+    },
+    "ahk": {
+        "extensions": [".ahk", ".ahkl"]
+    },
+    "android": {
+        "filenames": ["androidmanifest.xml"],
+        "extensions": [".bp"]
+    },
+    "angular": {
+        "patterns": ["^angular[^.]*\\.js$"],
+        "extensions": [".ng"]
+    },
+    "ansible": {
+        "languages": ["ansible"]
+    },
+    "applescript": {
+        "extensions": [".applescript"]
+    },
+    "appveyor": {
+        "filenames": ["appveyor.yml", ".appveyor.yml"]
+    },
+    "arduino": {
+        "extensions": [".ino"]
+    },
+    "asciidoc": {
+        "extensions": [".adoc", ".asciidoc"]
+    },
+    "asp": {
+        "extensions": [".asp", ".aspx", ".asc", ".ascx", ".asax", ".ashx", ".axd"]
+    },
+    "assembly": {
+        "extensions": [
+            ".objdump",
+            ".c-objdump",
+            ".cobjdump",
+            ".cpp-objdump",
+            ".cppobjdump",
+            ".c++-objdump",
+            ".c++objdump",
+            ".cxx-objdump",
+            ".cxxobjdump",
+            ".d-objdump",
+            ".bsdiff",
+            ".bin",
+            ".dat",
+            ".pak",
+            ".pdb",
+            ".a",
+            ".la",
+            ".o",
+            ".lo",
+            ".so",
+            ".out",
+            ".s",
+            ".a51",
+            ".asm",
+            ".axf",
+            ".elf",
+            ".prx",
+            ".puff",
+            ".z80",
+            ".agc",
+            ".ko",
+            ".lst",
+            ".gcode",
+            ".gco",
+            ".rpyb",
+            ".rpyc",
+            ".pyc",
+            ".pyo",
+            ".swp",
+            ".ds_store"
+        ]
+    },
+    "astro": {
+        "extensions": [".astro"]
+    },
+    "astroconfig": {
+        "filenames": ["astro.config.mjs"]
+    },
+    "autoit": {
+        "extensions": [".au3"]
+    },
+    "babel": {
+        "filenames": ["babel.config.js", ".babelrc"]
+    },
+    "bat": {
+        "languages": ["bat"],
+        "extensions": [".bat", ".batch", ".cmd", ".exe", ".com", ".msi", ".reg"]
+    },
+    "bazel": {
+        "filenames": ["build", "workspace"],
+        "extensions": [".bzl", ".bazel", ".bazelrc", ".star", ".sky"]
+    },
+    "bower": {
+        "filenames": [".bowerrc", "bower.json", "bowerfile"]
+    },
+    "brainfuck": {
+        "extensions": [".b", ".bf"]
+    },
+    "c": {
+        "languages": ["c"],
+        "extensions": [".c"]
+    },
+    "c3": {
+        "extensions": [".c3"]
+    },
+    "cargo": {
+        "filenames": ["cargo.toml", "cargo.lock"]
+    },
+    "circleci": {
+        "filenames": ["circle.yml"]
+    },
+    "citrinescript": {
+        "extensions": [".ces"]
+    },
+    "clojure": {
+        "languages": ["clojure"],
+        "extensions": [".clj", ".cljc", ".cljx", ".clj2", ".hic", ".cljs", ".cljscm"]
+    },
+    "cmake": {
+        "filenames": ["cmakelists.txt"],
+        "extensions": [".cmake"]
+    },
+    "cobol": {
+        "extensions": [".cob", ".cobol"]
+    },
+    "codeclimate": {
+        "filenames": [".codeclimate.yml", ".codeclimate.json"]
+    },
+    "coffee": {
+        "languages": ["coffeescript"],
+        "extensions": [".coffee", ".coffee.ecb", ".coffee.erb", ".cjsx", ".litcoffee", ".iced"]
+    },
+    "contenthook": {
+        "filenames": [
+            "contenthook.config.ts",
+            "contenthook.config.cjs",
+            "contenthook.config.mjs",
+            "contenthook.config.js"
+        ]
+    },
+    "contentkit": {
+        "filenames": ["contentkit.config.ts", "contentkit.config.cjs", "contentkit.config.mjs", "contentkit.config.js"]
+    },
+    "cosmo": {
+        "extensions": [".cos", ".⭐"]
+    },
+    "cpp": {
+        "languages": ["cpp", "cpp_embedded_latex"],
+        "extensions": [
+            ".c++",
+            ".cpp",
+            ".cxx",
+            ".cc",
+            ".h++",
+            ".hpp",
+            ".hxx",
+            ".ipp",
+            ".tpp",
+            ".tcc",
+            ".inl",
+            ".cats",
+            ".idc",
+            ".w",
+            ".nc",
+            ".upc",
+            ".xpm"
+        ]
+    },
+    "crystal": {
+        "extensions": [".cr", ".ecr"]
+    },
+    "csharp": {
+        "languages": ["csharp"],
+        "extensions": [".cs", ".csx"]
+    },
+    "csproj": {
+        "extensions": [".csproj", ".sln"]
+    },
+    "css": {
+        "languages": ["css"],
+        "extensions": [".css"]
+    },
+    "cssmap": {
+        "extensions": [".css.map"]
+    },
+    "cuda": {
+        "languages": ["cuda-cpp"],
+        "extensions": [".cu"]
+    },
+    "cython": {
+        "extensions": [".pyx"]
+    },
+    "d": {
+        "extensions": [".d", ".di"]
+    },
+    "dart": {
+        "languages": ["dart"],
+        "extensions": [".dart"]
+    },
+    "delphi": {
+        "extensions": [".dfm", ".dpr"]
+    },
+    "denizen": {
+        "extensions": [".dsc"]
+    },
+    "docker": {
+        "languages": ["dockerfile", "dockercompose"],
+        "filenames": ["docker-sync.yml"],
+        "patterns": ["^(dockerfile|docker-compose)"],
+        "extensions": [".dockerfile", ".dockerignore", ".dockercompose"]
+    },
+    "editorconfig": {
+        "filenames": [".editorconfig"]
+    },
+    "ejs": {
+        "extensions": [".ejs"]
+    },
+    "elixir": {
+        "filenames": ["mix.exs", "mix.lock"],
+        "extensions": [".ex", ".exs", ".eex", ".leex"]
+    },
+    "elm": {
+        "extensions": [".elm"]
+    },
+    "env": {
+        "languages": ["dotenv"],
+        "extensions": [".env"]
+    },
+    "erlang": {
+        "filenames": ["emakefile", "rebar.lock", "rebar.config.lock", "rebar.config"],
+        "extensions": [".erl", ".beam", ".hrl", ".xrl", ".yrl", ".app.src"]
+    },
+    "eslint": {
+        "filenames": [
+            ".eslintrc",
+            ".eslintrc.json",
+            ".eslintrc.js",
+            ".eslintignore",
+            "eslint.config.js",
+            "eslint.config.mjs",
+            "eslint.config.cjs",
+            "eslint.config.ts"
+        ]
+    },
+    "firebase": {
+        "filenames": ["firebase.json", ".firebaserc"]
+    },
+    "flowconfig": {
+        "filenames": [".flowconfig"]
+    },
+    "fortran": {
+        "extensions": [".f03", ".f08", ".f18", ".f90", ".f95"]
+    },
+    "fountain": {
+        "extensions": [".fountain", ".spmd"]
+    },
+    "fsharp": {
+        "languages": ["fsharp"],
+        "extensions": [".fs", ".fsi", ".fsx", ".fsscript"]
+    },
+    "gamescript": {
+        "extensions": [".gsc"]
+    },
+    "gatsbyjs": {
+        "filenames": ["gatsby-browser.js", "gatsby-node.js", "gatsby-ssr.js", "gatsby-config.js"]
+    },
+    "gemfile": {
+        "filenames": ["gemfile", "gemfile.lock"]
+    },
+    "git": {
+        "languages": ["ignore"]
+    },
+    "gitlab": {
+        "languages": ["gitlab-ci"],
+        "patterns": ["^\\.?gitlab-ci(\\.[\\w-]+)?\\.ya?ml$"]
+    },
+    "gleam": {
+        "extensions": [".gleam"]
+    },
+    "glsl": {
+        "extensions": [".glsl", ".vert", ".frag", ".geom", ".tesc", ".tese", ".comp"]
+    },
+    "gml": {
+        "extensions": [".gml"]
+    },
+    "go": {
+        "languages": ["go"],
+        "extensions": [".go"]
+    },
+    "godot": {
+        "extensions": [".gd", ".godot"]
+    },
+    "gradle": {
+        "filenames": ["gradlew"],
+        "extensions": [".gradle"]
+    },
+    "grain": {
+        "extensions": [".gr"]
+    },
+    "graphql": {
+        "extensions": [".gql", ".graphql"]
+    },
+    "groovy": {
+        "languages": ["groovy"],
+        "extensions": [".groovy", ".gy", ".gvy", ".gsh"]
+    },
+    "gruntfile": {
+        "filenames": ["gruntfile.js", "gruntfile.coffee"]
+    },
+    "gulp": {
+        "filenames": ["gulpfile.js"]
+    },
+    "handlebars": {
+        "languages": ["handlebars"],
+        "extensions": [".handlebars", ".hbs", ".stache", ".mustache"]
+    },
+    "harbour": {
+        "extensions": [".prg", ".hprg", ".hbp", ".hbc", ".rc", ".fmg"]
+    },
+    "hare": {
+        "extensions": [".ha"]
+    },
+    "haskell": {
+        "extensions": [".c2hs", ".lhs", ".hs", ".hsc"]
+    },
+    "haxe": {
+        "extensions": [".hx", ".hxml"]
+    },
+    "heex": {
+        "extensions": [".heex"]
+    },
+    "heroku": {
+        "filenames": ["heroku.yml", "procfile"]
+    },
+    "hjson": {
+        "extensions": [".hjson"]
+    },
+    "hlsl": {
+        "languages": ["hlsl"],
+        "extensions": [".hlsl", ".cginc", ".cg", ".shader", ".fx"]
+    },
+    "holyc": {
+        "extensions": [".hc"]
+    },
+    "html": {
+        "languages": ["html"]
+    },
+    "http": {
+        "extensions": [".htp", ".http", ".rest"]
+    },
+    "jar": {
+        "extensions": [".jar"]
+    },
+    "java": {
+        "languages": ["java"],
+        "extensions": [".java"]
+    },
+    "jest": {
+        "filenames": ["jest.config.js", "jest.config.ts"]
+    },
+    "jinja": {
+        "extensions": [".jinja", ".j2"]
+    },
+    "js": {
+        "languages": ["javascript"],
+        "extensions": [".es", ".es6", ".js", ".mjs", ".pac"]
+    },
+    "jsmap": {
+        "extensions": [".js.map"]
+    },
+    "json": {
+        "languages": ["jsonc", "json", "jsonl", "snippets"],
+        "extensions": [".json", ".jsonc"]
+    },
+    "jsx": {
+        "languages": ["javascriptreact", "jsx-tags"],
+        "extensions": [".jsx"]
+    },
+    "jule": {
+        "extensions": [".jule"]
+    },
+    "julia": {
+        "languages": ["julia", "juliamarkdown"],
+        "extensions": [".jil", ".jl"]
+    },
+    "jupyter": {
+        "extensions": [".ipynb"]
+    },
+    "kag-script": {
+        "extensions": [".ks"]
+    },
+    "kirikiri-tpv-javascript": {
+        "extensions": [".tjs"]
+    },
+    "kiro": {
+        "extensions": [".kiro"]
+    },
+    "kivy": {
+        "extensions": [".kv"]
+    },
+    "kotlin": {
+        "extensions": [".kt", ".ktm", ".kts"]
+    },
+    "laravel": {
+        "languages": ["blade"],
+        "extensions": [".blade.php"]
+    },
+    "lean": {
+        "extensions": [".lean", ".lean4markdown"]
+    },
+    "less": {
+        "languages": ["less"],
+        "extensions": [".less"]
+    },
+    "lisp": {
+        "extensions": [".l", ".lsp", ".lisp", ".nl", ".ny", ".podsl", ".ss", ".scm", ".sexp"]
+    },
+    "livescript": {
+        "extensions": [".ls"]
+    },
+    "log": {
+        "languages": ["log"],
+        "extensions": [".log"]
+    },
+    "lua": {
+        "languages": ["lua"],
+        "extensions": [".lua", ".wlua", ".pd_lua"]
+    },
+    "luau": {
+        "extensions": [".luau", ".rbx", ".rbxlx", ".rbxl", ".rbxm", ".rbxs"]
+    },
+    "maeel": {
+        "extensions": [".maeel"]
+    },
+    "makefile": {
+        "languages": ["makefile"],
+        "filenames": [
+            "makefile",
+            "mk.config",
+            "bsdmakefile",
+            "gnumakefile",
+            "makefile.sco",
+            "kbuild",
+            "mkfile",
+            "qmake",
+            ".qmake"
+        ],
+        "extensions": [".mk", ".mak", ".make"]
+    },
+    "manifest": {
+        "languages": ["diff", "git-commit", "git-rebase", "ini", "properties", "shaderlab"],
+        "filenames": ["pkginfo", "mime.types", "metadata.pb"],
+        "extensions": [
+            ".geo",
+            ".topo",
+            ".cson",
+            ".json5",
+            ".ndjson",
+            ".fea",
+            ".json.eex",
+            ".proto",
+            ".pytb",
+            ".pydeps",
+            ".po",
+            ".pot",
+            ".ejson",
+            ".edn",
+            ".eam.fs",
+            ".qbs",
+            ".ston",
+            ".ttl",
+            ".rviz",
+            ".syntax",
+            ".webmanifest"
+        ]
+    },
+    "markdown": {
+        "languages": ["markdown_latex_combined", "markdown", "markdown-math"]
+    },
+    "markdownx": {
+        "extensions": [".mdx"]
+    },
+    "marko": {
+        "extensions": [".marko"]
+    },
+    "matlab": {
+        "languages": ["matlab"]
+    },
+    "metal": {
+        "extensions": [".mt"]
+    },
+    "mojo": {
+        "extensions": [".mojo", ".🔥"]
+    },
+    "moonscript": {
+        "extensions": [".moon"]
+    },
+    "nim": {
+        "extensions": [".nim", ".nims", ".nimble"]
+    },
+    "nix": {
+        "extensions": [".nix"]
+    },
+    "nodemon": {
+        "filenames": ["nodemon.json"]
+    },
+    "npm": {
+        "filenames": ["package.json", ".npmrc", ".npmignore"]
+    },
+    "objective-c": {
+        "languages": ["objective-c", "objective-cpp"],
+        "extensions": [".m", ".mm", ".pch", ".x"]
+    },
+    "ocaml": {
+        "extensions": [".eliom", ".eliomi", ".ml", ".ml4", ".mll", ".mly", ".mli"]
+    },
+    "odin": {
+        "extensions": [".odin"]
+    },
+    "onyx": {
+        "extensions": [".onyx"]
+    },
+    "opengoal": {
+        "extensions": [".opengoal", ".gc"]
+    },
+    "opengoal-goos": {
+        "extensions": [".opengoal-goos", ".goos"]
+    },
+    "opengoal-ir": {
+        "extensions": [".opengoal-ir", ".ir"]
+    },
+    "pascal": {
+        "extensions": [".pas", ".pascal", ".lpr"]
+    },
+    "pawn": {
+        "extensions": [".pawn", ".inc", ".sma", ".p", ".pwn"]
+    },
+    "perl": {
+        "languages": ["perl", "raku"],
+        "filenames": ["rexfile"],
+        "extensions": [
+            ".pl",
+            ".perl",
+            ".al",
+            ".ph",
+            ".pm",
+            ".plx",
+            ".psgi",
+            ".xs",
+            ".pl6",
+            ".t6",
+            ".p6",
+            ".6pl",
+            ".pm6",
+            ".p6m",
+            ".6pm",
+            ".nqp",
+            ".p6l",
+            ".pod6"
+        ]
+    },
+    "php": {
+        "languages": ["php"],
+        "filenames": ["phakefile"],
+        "extensions": [
+            ".php",
+            ".phps",
+            ".phpt",
+            ".php_cs",
+            ".php0",
+            ".php1",
+            ".php2",
+            ".php3",
+            ".php4",
+            ".php5",
+            ".php6",
+            ".php7",
+            ".php8",
+            ".php9"
+        ]
+    },
+    "plantuml": {
+        "extensions": [".puml", ".pu"]
+    },
+    "ponylang": {
+        "extensions": [".pony"]
+    },
+    "postcss": {
+        "extensions": [".pcss"]
+    },
+    "powershell": {
+        "languages": ["powershell"],
+        "extensions": [".ps1", ".psm1", ".psd1", ".ps1xml"]
+    },
+    "prettier": {
+        "filenames": [
+            ".prettierrc",
+            ".prettierrc.toml",
+            ".prettierrc.yml",
+            ".prettierrc.yaml",
+            ".prettierrc.json",
+            ".prettierrc.js",
+            "prettier.config.js",
+            ".prettierignore"
+        ]
+    },
+    "prisma": {
+        "filenames": ["prisma.yml"],
+        "extensions": [".prisma"]
+    },
+    "processing": {
+        "extensions": [".pde"]
+    },
+    "pug": {
+        "languages": ["jade"],
+        "extensions": [".pug", ".jade"]
+    },
+    "purescript": {
+        "extensions": [".purs"]
+    },
+    "python": {
+        "languages": ["python"],
+        "filenames": [
+            ".pypirc",
+            ".pythonrc",
+            ".python-venv",
+            "sconstruct",
+            "sconscript",
+            "snakefile",
+            "watchlists",
+            "wscript"
+        ],
+        "extensions": [
+            ".ipy",
+            ".isolate",
+            ".pep",
+            ".gyp",
+            ".gypi",
+            ".pyde",
+            ".py",
+            ".pyw",
+            ".pyi",
+            ".py3",
+            ".pyt",
+            ".pyp",
+            ".tac",
+            ".wsgi",
+            ".xpy"
+        ]
+    },
+    "qml": {
+        "extensions": [".qml"]
+    },
+    "r": {
+        "languages": ["r"],
+        "extensions": [".r", ".rprofile", ".rsx", ".rd"]
+    },
+    "racket": {
+        "extensions": [".rkt"]
+    },
+    "razor": {
+        "languages": ["razor"],
+        "extensions": [".razor", ".cshtml"]
+    },
+    "reasonml": {
+        "extensions": [".re", ".rei", ".res", ".resi"]
+    },
+    "renpy": {
+        "extensions": [".rpy", ".rpym", ".rpymc"]
+    },
+    "restructuredtext": {
+        "languages": ["restructuredtext"],
+        "extensions": [".rst"]
+    },
+    "ruby": {
+        "languages": ["ruby"],
+        "filenames": [
+            ".irbrc",
+            ".gemrc",
+            ".pryrc",
+            ".ruby-gemset",
+            ".ruby-version",
+            "appraisals",
+            "rakefile",
+            "buildfile",
+            "capfile",
+            "dangerfile",
+            "deliverfile",
+            "fastfile",
+            "guardfile",
+            "jarfile",
+            "mavenfile",
+            "podfile",
+            "podfile.lock",
+            "puppetfile",
+            "snapfile",
+            "rails"
+        ],
+        "extensions": [
+            ".rb",
+            ".ru",
+            ".ruby",
+            ".erb",
+            ".gemspec",
+            ".god",
+            ".mspec",
+            ".pluginspec",
+            ".podspec",
+            ".rabl",
+            ".rake",
+            ".opal",
+            ".jbuilder",
+            ".rbuild",
+            ".rbw",
+            ".builder",
+            ".watchr"
+        ]
+    },
+    "rust": {
+        "languages": ["rust"],
+        "extensions": [".rs"]
+    },
+    "scala": {
+        "extensions": [".sc", ".scala"]
+    },
+    "scss": {
+        "languages": ["scss"],
+        "extensions": [".sass", ".scss"]
+    },
+    "shell": {
+        "languages": ["shellscript"],
+        "filenames": [
+            ".bashrc",
+            ".bash_profile",
+            ".bash_login",
+            ".bash_logout",
+            ".bash_history",
+            ".bash_prompt",
+            "bashrc",
+            "_osc",
+            "config",
+            "install-sh",
+            "pkgbuild",
+            "antigen",
+            "zpreztorc",
+            "zlogin",
+            "zlogout",
+            "zprofile",
+            "zshenv",
+            "zshrc",
+            ".antigen",
+            ".zpreztorc",
+            ".zlogin",
+            ".zlogout",
+            ".zprofile",
+            ".zshenv",
+            ".zshrc",
+            ".fishrc",
+            "login",
+            "profile",
+            ".login",
+            ".profile",
+            "configure",
+            "config.guess",
+            "config.rpath",
+            "config.status",
+            "config.sub",
+            "depcomp",
+            "libtool",
+            "compile",
+            "cshrc",
+            ".cshrc"
+        ],
+        "extensions": [
+            ".sh",
+            ".bats",
+            ".bash",
+            ".tool",
+            ".install",
+            ".command",
+            ".ksh",
+            ".mksh",
+            ".pdksh",
+            ".sh-session",
+            ".zsh",
+            ".zsh-theme",
+            ".zsh_history",
+            ".fish",
+            ".inputrc",
+            ".tmux",
+            ".profile",
+            ".tcsh",
+            ".csh"
+        ]
+    },
+    "skript": {
+        "extensions": [".sk"]
+    },
+    "solidity": {
+        "extensions": [".sol"]
+    },
+    "sourcepawn": {
+        "extensions": [".sp"]
+    },
+    "sqf": {
+        "extensions": [".sqf"]
+    },
+    "sql": {
+        "languages": ["sql"],
+        "extensions": [".sql", ".mysql", ".ddl", ".udf", ".hql", ".viw", ".prc", ".cql", ".db2"]
+    },
+    "squirrel": {
+        "extensions": [".nut"]
+    },
+    "stylus": {
+        "extensions": [".styl", ".stylus"]
+    },
+    "svelte": {
+        "extensions": [".svelte"]
+    },
+    "svg": {
+        "extensions": [".svg"]
+    },
+    "swift": {
+        "languages": ["swift"],
+        "extensions": [".swift"]
+    },
+    "systemverilog": {
+        "extensions": [".sv", ".svh"]
+    },
+    "tailwind": {
+        "filenames": [
+            "tailwind.config.js",
+            "tailwind.config.cjs",
+            "tailwind.config.mjs",
+            "tailwind.config.ts",
+            "tailwind.config.cts",
+            "tailwind.config.mts"
+        ]
+    },
+    "templ": {
+        "extensions": [".templ"]
+    },
+    "terraform": {
+        "extensions": [".tfvars", ".tf"]
+    },
+    "tex": {
+        "languages": ["tex", "latex"],
+        "filenames": [
+            "hyphen.cs",
+            "hyphen.den",
+            "hyphen.det",
+            "hyphen.fr",
+            "hyphen.sv",
+            "hyphen.us",
+            "hyphenex.cs",
+            "hyphenex.den",
+            "hyphenex.det",
+            "hyphenex.fr",
+            "hyphenex.sv",
+            "hyphenex.us"
+        ],
+        "extensions": [
+            ".mkvi",
+            ".mkii",
+            ".mkiv",
+            ".tex",
+            ".texi",
+            ".ltx",
+            ".aux",
+            ".sty",
+            ".dtx",
+            ".cls",
+            ".ins",
+            ".lbx"
+        ]
+    },
+    "text": {
+        "languages": ["bibtex", "prompt", "instructions", "chatagent", "search-result"],
+        "extensions": [".txt", ".text", ".rtf", ".nfo", ".info", ".msg", ".utxt", ".utf8"]
+    },
+    "toml": {
+        "extensions": [".toml"]
+    },
+    "travis": {
+        "filenames": [".travis.yml"]
+    },
+    "ts": {
+        "languages": ["typescript"],
+        "extensions": [".ts"]
+    },
+    "tsmap": {
+        "extensions": [".ts.map"]
+    },
+    "tsx": {
+        "languages": ["typescriptreact"],
+        "extensions": [".tsx"]
+    },
+    "turbo": {
+        "filenames": ["turbo.json"]
+    },
+    "twig": {
+        "extensions": [".twig"]
+    },
+    "typescript-def": {
+        "extensions": [".d.ts"]
+    },
+    "typst": {
+        "extensions": [".typ"]
+    },
+    "umm": {
+        "extensions": [".umm"]
+    },
+    "v": {
+        "extensions": [".v", ".vh"]
+    },
+    "vala": {
+        "extensions": [".vala", ".vapi"]
+    },
+    "vb": {
+        "languages": ["vb"],
+        "extensions": [".vb", ".vbs", ".vbhtml", ".vbproj"]
+    },
+    "vercel": {
+        "filenames": ["vercel.json", "now.json", ".nowignore", ".vercelignore"]
+    },
+    "verse": {
+        "extensions": [".verse"]
+    },
+    "vhdl": {
+        "extensions": [".vhd", ".vhdl"]
+    },
+    "viteconfig": {
+        "filenames": ["vite.config.js", "vite.config.ts", "vite.config.mjs", "vite.config.mts"]
+    },
+    "vitestconfig": {
+        "filenames": ["vitest.config.js", "vitest.config.ts", "vitest.config.mjs"]
+    },
+    "vscodeignore": {
+        "filenames": [".vscodeignore"]
+    },
+    "vue": {
+        "extensions": [".vue"]
+    },
+    "vueconfig": {
+        "filenames": ["vue.config.js", "vue.config.ts"]
+    },
+    "wasm": {
+        "languages": ["wat"],
+        "extensions": [".wasm", ".wat", ".wast"]
+    },
+    "webpack": {
+        "patterns": [
+            "^webpack(\\.(dev|development|prod|production))?\\.config(\\.babel)?\\.(js|jsx|coffee|ts|json|json5|ya?ml)$"
+        ]
+    },
+    "wikitext": {
+        "languages": ["wikitext"],
+        "extensions": [".wiki", ".wikitext", ".mediawiki"]
+    },
+    "xaml": {
+        "extensions": [".xaml"]
+    },
+    "xml": {
+        "languages": ["xml", "xsl"],
+        "extensions": [".xml"]
+    },
+    "yaml": {
+        "languages": ["yaml"],
+        "extensions": [".yml", ".yaml"]
+    },
+    "yarn": {
+        "filenames": ["yarn", "yarn.lock", ".yarnrc"]
+    },
+    "yummacss": {
+        "filenames": ["yumma.config.cjs", "yumma.config.js", "yumma.config.mjs", "yumma.config.ts"]
+    },
+    "zenscript": {
+        "extensions": [".zs"]
+    },
+    "zig": {
+        "extensions": [".zig"]
+    },
+    "zura": {
+        "extensions": [".zura", ".zu"]
+    }
+}

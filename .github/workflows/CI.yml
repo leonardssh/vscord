@@ -19,6 +19,27 @@ jobs:
 
       - run: npm install
 
+      - run: npm run check-types
+
+      - run: npx prettier --check src packages examples "*.md" package.json
+
+      - name: Check the API types and example
+        run: |
+          npx tsc -p packages/api
+          npm install --prefix examples/focus
+          npm run --prefix examples/focus compile
+
+      - name: Check that no icons were removed
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --depth=1 origin ${{ github.base_ref }}
+          removed=$(git diff --diff-filter=DR --name-only FETCH_HEAD HEAD -- assets/icons)
+          if [ -n "$removed" ]; then
+            echo "Users link to these icons, so they can't be removed or renamed:"
+            echo "$removed"
+            exit 1
+          fi
+
       - name: Package
         run: |
           npx vsce package
