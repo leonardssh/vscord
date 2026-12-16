@@ -303,7 +303,11 @@
         {
             "language": "yaml",
             "image": "yaml"
-        }
+        },
+        {
+            "language": "verma",
+            "image": "verma"
+        } 
     ],
     "KNOWN_EXTENSIONS": {
         "/(cargo\\.toml|cargo\\.lock)/i": {
@@ -902,6 +906,9 @@
         },
         "/\\.ya?ml$/": {
             "image": "yaml"
+        },
+        "/\\.vrm$/": {
+            "image": "verma"
         },
         "/\\.zig$/": {
             "image": "zig"
