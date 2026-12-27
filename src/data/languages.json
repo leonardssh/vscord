@@ -9,6 +9,10 @@
             "image": "clojure"
         },
         {
+            "language": "contract",
+            "image": "contract"
+        },
+        {
             "language": "coffeescript",
             "image": "coffee"
         },
@@ -306,6 +310,9 @@
         }
     ],
     "KNOWN_EXTENSIONS": {
+        "/\\.contract$/i": {
+            "image": "contract"
+        },
         "/(cargo\\.toml|cargo\\.lock)/i": {
             "image": "cargo"
         },
